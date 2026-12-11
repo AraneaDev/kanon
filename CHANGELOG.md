@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.28](https://github.com/AraneaDev/kanon/compare/v0.0.27...v0.0.28) (2026-12-11)
+
+
+### Fixes
+
+* run the SessionEnd report detached so shutdown cannot cancel it ([#72](https://github.com/AraneaDev/kanon/issues/72)) ([9ac43d3](https://github.com/AraneaDev/kanon/commit/9ac43d34aca14c826ab8b6a83b353be0f6b12f26))
+
 ## [0.0.27](https://github.com/AraneaDev/kanon/compare/v0.0.26...v0.0.27) (2026-10-30)
 
 
