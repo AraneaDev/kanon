@@ -13,14 +13,14 @@ status=0
 ok()   { printf '  \033[32mok\033[0m    %s\n' "$1"; }
 bad()  { printf '  \033[31mDRIFT\033[0m %s\n' "$1"; status=1; }
 
-echo "Checking README.md against the code"
+echo "Checking README.md and guides against the code"
 
 # --- the ruleset stamp -------------------------------------------------------
 code_ruleset=$(grep -oP "RULESET = '\K[^']+" src/types.ts)
-if grep -q "ruleset ${code_ruleset}" README.md; then
+if grep -q "ruleset ${code_ruleset}" docs/report.md; then
   ok "ruleset ${code_ruleset} appears in the sample report"
 else
-  bad "src/types.ts says RULESET is '${code_ruleset}', the README's sample does not show it"
+  bad "src/types.ts says RULESET is '${code_ruleset}', the guide's sample does not show it"
 fi
 
 # --- the test count badge ----------------------------------------------------
@@ -57,10 +57,10 @@ for origin in $(sed -n "s/^export type Origin =//p" src/types.ts | tr '|' '\n' |
     foreign) needle='FOREIGN' ;;
     *)       needle="$origin" ;;
   esac
-  if grep -q "\`${needle}\`\|\*\*${needle}\*\*\|  ${needle} " README.md; then
+  if grep -q "\`${needle}\`\|\*\*${needle}\*\*\|  ${needle} " docs/report.md docs/tracking.md; then
     ok "origin '${origin}' is documented"
   else
-    bad "origin '${origin}' exists in the code but is not in the README"
+    bad "origin '${origin}' exists in the code but is not in the guides"
   fi
 done
 
@@ -68,10 +68,10 @@ done
 # Every non-blank line of the fenced sample must be something render() could
 # produce. Section headers are the cheap, high-value half of that.
 for header in 'SESSION' 'LOADED' 'STALE' 'MEMORY' 'HOOKS' 'SKILLS' 'COMPACTION' 'DRIFT' 'NOT LOADED' 'CONFIG CHANGED'; do
-  if grep -q "^${header}" README.md && grep -qF "${header}" src/render.ts; then
+  if grep -q "^${header}" docs/report.md && grep -qF "${header}" src/render.ts; then
     ok "sample section ${header} exists in render.ts"
-  elif grep -q "^${header}" README.md; then
-    bad "README shows a '${header}' section that render.ts does not emit"
+  elif grep -q "^${header}" docs/report.md; then
+    bad "Guide shows a '${header}' section that render.ts does not emit"
   fi
 done
 
