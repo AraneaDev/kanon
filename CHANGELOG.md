@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/AraneaDev/kanon/compare/v0.0.28...v1.0.0) (2026-12-15)
+
+
+### Features
+
+* promote Kanon to its first stable release ([#81](https://github.com/AraneaDev/kanon/issues/81)) ([34caa34](https://github.com/AraneaDev/kanon/commit/34caa34d38f6b4c62905426b146911c13cb60911))
+
 ## [0.0.28](https://github.com/AraneaDev/kanon/compare/v0.0.27...v0.0.28) (2026-12-11)
 
 
