@@ -8,7 +8,7 @@
 
 [Install](#install) · [Documentation](https://kanon.aranea.dev/) · [Tool page](https://aranea.dev/tools/kanon)
 
-[![Release](https://img.shields.io/github/v/release/AraneaDev/kanon?label=release&include_prereleases)](https://github.com/AraneaDev/kanon/releases)
+[![Release](https://img.shields.io/github/v/release/AraneaDev/kanon?label=release)](https://github.com/AraneaDev/kanon/releases)
 [![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/kanon)
 [![CI](https://img.shields.io/github/actions/workflow/status/AraneaDev/kanon/ci.yml?label=CI)](https://github.com/AraneaDev/kanon/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-929%20passing-2b8a3e)](test/)
@@ -17,7 +17,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/AraneaDev/kanon?label=last%20commit)](https://github.com/AraneaDev/kanon/commits/main)
 [![Platform](https://img.shields.io/badge/tested%20on-Linux%20%7C%20macOS-364fc7)](https://github.com/AraneaDev/kanon/actions/workflows/ci.yml)
 [![Conventional Commits](https://img.shields.io/badge/commits-conventional-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
-[![Status](https://img.shields.io/badge/status-pre--release-orange)](#install)
+[![Status](https://img.shields.io/badge/status-released-2b8a3e)](#install)
 
 </div>
 
@@ -27,7 +27,7 @@ Kanon shows which instructions Claude Code loaded for a session, where they came
 
 ## Install
 
-Pre-release. Requires Claude Code and Bun 1.1+.
+Requires Claude Code and Bun 1.1+.
 
 <!-- aranea-install:start -->
 Install from the Aranea marketplace:
@@ -37,6 +37,10 @@ claude plugin marketplace add https://github.com/AraneaDev/aranea-marketplace
 claude plugin install kanon@aranea
 ```
 <!-- aranea-install:end -->
+
+## Upgrading from 0.x
+
+Kanon 1.x keeps the existing commands and session records. Start a new session after updating and use `/kanon:whose` to trace a phrase back to its source.
 
 ## Find a rule
 

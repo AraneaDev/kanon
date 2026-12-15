@@ -2,7 +2,7 @@
   "name": "kanon",
   "displayName": "Kanon",
   "version": "0.0.28",
-  "description": "Reports every instruction file that governs a session, where each one came from, and the ones you expected that never loaded.",
+  "description": "Trace the instructions Claude Code loaded back to their source files and find expected instructions that never loaded.",
   "author": {
     "name": "AraneaDev",
     "url": "https://github.com/AraneaDev"
