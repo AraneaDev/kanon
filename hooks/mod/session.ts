@@ -89,6 +89,7 @@ export async function toggle(io: Port): Promise<void> {
     return
   }
   paneOpened(io)
+  mod.look = await io.look()
   // Transparent: the pane lies on the terminal's own background, as the chat beside it does.
   // A Claude Code from before `backgroundColor` refuses it, and gets the pane on its own fill.
   const placed = await io.ui
@@ -111,6 +112,7 @@ export async function toggle(io: Port): Promise<void> {
 export async function adoptOpenPane(io: Port): Promise<void> {
   if (mod.open || !(await isOpen(io))) return
   paneOpened(io)
+  mod.look = await io.look()
   refreshSoon(io)
 }
 
@@ -127,12 +129,40 @@ export async function endTurn(io: Port, agentId: string | undefined, isAborted: 
   refreshSoon(io)
 }
 
-/** What pressing a Button (or its hotkey) does. */
-export async function act(io: Port, action: Action): Promise<void> {
-  if (action.kind === 'open') return open(io, 'real' in action ? { real: action.real } : { hook: action.hook })
-  if (action.kind === 'back') return back(io)
-  if (action.kind === 'card') return setView(io, { kind: 'card', group: action.group, scroll: 0 })
-  if (action.kind === 'ack') return acknowledge(io, action.real)
+/** The address of the footer's `b back`. */
+const BACK_KEY = 'key:b'
+
+/** Notes which button has the keyboard, and which row of the list it was on last. */
+export function focused(io: Port, key: string | null): void {
+  if (key !== null && /^(instructions|memory|hooks|skills):/.test(key)) mod.focus.marked = key
+  mod.focus.ring = key
+  io.ui.invalidate('ui.render')
+}
+
+/** Moves the keyboard to another button. A pane that does not have the keyboard refuses, which is right. */
+async function focusOn(io: Port, key: string | null): Promise<void> {
+  // Claude Code does not tell a plugin about its own moves.
+  if (key !== null && (await io.ui.focus(key))) focused(io, key)
+}
+
+/** What pressing a Button (or its hotkey) does; `key` is the Button's address. */
+export async function act(io: Port, action: Action, key: string): Promise<void> {
+  if (action.kind === 'open' || action.kind === 'card') {
+    // The keyboard goes along into what opens: the button it was on is gone, and Enter would press nothing.
+    mod.from.push(key)
+    if (action.kind === 'card') setView(io, { kind: 'card', group: action.group, scroll: 0 })
+    else open(io, 'real' in action ? { real: action.real } : { hook: action.hook })
+    return focusOn(io, BACK_KEY)
+  }
+  if (action.kind === 'back') {
+    back(io)
+    return focusOn(io, mod.from.pop() ?? null)
+  }
+  if (action.kind === 'ack') {
+    await acknowledge(io, action.real)
+    // Its button goes once the flag is acknowledged.
+    return focusOn(io, mod.view.kind === 'list' ? mod.focus.marked : BACK_KEY)
+  }
   if (action.kind === 'next' || action.kind === 'previous') return page(io, action.kind === 'next' ? 1 : -1)
   setStatus(io, { kind: 'loading' })
   await refresh(io)
@@ -200,12 +230,12 @@ async function readText(io: Port): Promise<void> {
 
 /**
  * At a render: the text the frame about to be drawn shows, and a read asked
- * for when that is not the text held. The wide tier's preview follows the
- * list (its first flagged item changes as the model does), and only a render
+ * for when that is not the text held. A wide pane's preview follows the
+ * list (it goes where the keyboard goes, and the first flagged item changes as the model does), and only a render
  * knows the width, so the render is where a preview's read is asked for. It
  * is asked for on the clock, off the render, which must stay pure drawing.
  */
-export function textFor(io: Port, input: Pick<LayoutInput, 'status' | 'view' | 'columns'>): Content | null {
+export function textFor(io: Port, input: Pick<LayoutInput, 'status' | 'view' | 'columns' | 'marked'>): Content | null {
   let target: Target | null
   try {
     target = textTarget(input)
@@ -218,7 +248,7 @@ export function textFor(io: Port, input: Pick<LayoutInput, 'status' | 'view' | '
   if (key === mod.text.key) return mod.text.content
   try {
     // The pane may have moved on before the clock runs: what is asked for is what it shows then.
-    io.clock.after(0, () => (mod.open ? wantText(io, textTarget({ status: mod.status, view: mod.view, columns: mod.drawn.columns })) : undefined))
+    io.clock.after(0, () => (mod.open ? wantText(io, textTarget({ status: mod.status, view: mod.view, columns: mod.drawn.columns, marked: mod.focus.marked })) : undefined))
   } catch {
     // No clock (the session torn down): the preview says it is reading, and nothing else is lost.
   }

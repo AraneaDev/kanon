@@ -84,6 +84,8 @@ function world(
     hooksThrow?: boolean
     take?: Run
     refuseAppend?: boolean
+    /** The environment the session runs in, beside HOME. */
+    env?: Record<string, string>
   } = {},
 ) {
   const clock = mock.clock(on)
@@ -99,7 +101,7 @@ function world(
   on('session.id', () => ({ value: SESSION }))
   on('session.cwd', () => ({ value: ROOT }))
   on('session.surfaces', () => ({ value: (opts.surfaces ?? ['terminal']) as never }))
-  on('env.get', (_$, e) => ({ value: e.name === 'HOME' ? HOME : undefined }))
+  on('env.get', (_$, e) => ({ value: { HOME, ...opts.env }[e.name] }))
   on('ui.log', () => ({ value: undefined }))
   const toasts: string[] = []
   const appended: { name?: string; text: string; data: unknown }[] = []
@@ -294,7 +296,7 @@ for (const [name, model] of [
     await slash($)
     await w.clock.settle()
     const ui = await mountPane($)
-    expect(await ui.find({ type: 'Text', text: /could not read the session/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /COULD NOT READ THE SESSION/ })).toBeDefined()
     const retry = await ui.find({ type: 'Button', text: 'retry' })
     expect(retry).toBeDefined()
     fail = false
@@ -323,10 +325,10 @@ test('while the model is read, the pane turns a spinner', async ($, on) => {
   await slash($)
   await w.clock.settle()
   const ui = await mountPane($)
-  const before = (await ui.find({ type: 'Text', text: /^ \S $/ }))?.text
+  const before = (await ui.find({ type: 'Text', text: /^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/ }))?.text
   expect(before).toBeDefined()
   await w.clock.advance(100)
-  const after = (await ui.find({ type: 'Text', text: /^ \S $/ }))?.text
+  const after = (await ui.find({ type: 'Text', text: /^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/ }))?.text
   expect(after).toBeDefined()
   expect(after).not.toBe(before)
   await w.clock.advance(5_000)
@@ -440,9 +442,9 @@ test('a closed pane stops its spinner and drops a read that lands after', async 
   await w.clock.settle()
   await slash($)
   const ui = await mountPane($)
-  const spun = (await ui.find({ type: 'Text', text: /^ \S $/ }))?.text
+  const spun = (await ui.find({ type: 'Text', text: /^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/ }))?.text
   await w.clock.advance(300)
-  expect((await ui.find({ type: 'Text', text: /^ \S $/ }))?.text).toBe(spun)
+  expect((await ui.find({ type: 'Text', text: /^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/ }))?.text).toBe(spun)
   await w.clock.advance(5_000)
   // The read that landed after the close is not shown: the pane, if drawn, still reads as fresh.
   expect(await ui.find({ type: 'Button', text: /notes\.md/ })).toBeUndefined()
@@ -519,19 +521,19 @@ test('opening a file runs kanon show with the realpath as one argument and draws
   // The details and the text in one view, with no key between them.
   expect(await ui.find({ type: 'Text', text: /evidence/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: 'view' })).toBeUndefined()
-  // 30 rows: the footer, the gap, the title and the row under it, six fields, the rule, the position line: 18 lines of text.
-  expect(await ui.find({ type: 'Text', text: /lines 1–18 of 100/ })).toBeDefined()
+  // 30 rows: the header, a gap, the title, six fields, a gap, the heading, and a gap above the keys: 17 lines of text.
+  expect(await ui.find({ type: 'Text', text: /lines 1–17 of 100/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: 'previous' })).toBeUndefined()
   await ui.press({ key: (await ui.find({ type: 'Button', text: 'next' }))!.key! })
-  expect(await ui.find({ type: 'Text', text: /lines 19–36 of 100/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 18–34 of 100/ })).toBeDefined()
   // The details stay put while the text moves.
   expect(await ui.find({ type: 'Text', text: /evidence/ })).toBeDefined()
   for (let i = 0; i < 4; i++) await ui.press({ key: (await ui.find({ type: 'Button', text: 'next' }))!.key! })
   // The last page is full: it ends at the last line, and there is no n past it.
-  expect(await ui.find({ type: 'Text', text: /lines 83–100 of 100/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 84–100 of 100/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: 'next' })).toBeUndefined()
   await ui.press({ key: (await ui.find({ type: 'Button', text: 'previous' }))!.key! })
-  expect(await ui.find({ type: 'Text', text: /lines 65–82 of 100/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 67–83 of 100/ })).toBeDefined()
   // Opened once, read once: paging reads nothing more.
   expect(w.showRuns()).toHaveLength(1)
   await ui.unmount()
@@ -576,7 +578,7 @@ test('while the text is read the detail says so, and the details show at once', 
   expect(await ui.find({ type: 'Text', text: /Reading…/ })).toBeDefined()
   await w.clock.advance(3_000)
   expect(await ui.find({ type: 'Text', text: /Reading…/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /lines 1–18 of 100/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 1–17 of 100/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -592,11 +594,11 @@ test('the wheel over the detail scrolls its text, held inside it', async ($, on)
   const w = world(on)
   const ui = await openText($, w)
   await $.ui.scroll({ ...SCROLL, by: 3 })
-  expect(await ui.find({ type: 'Text', text: /lines 4–21 of 100/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 4–20 of 100/ })).toBeDefined()
   await $.ui.scroll({ ...SCROLL, by: -10 })
-  expect(await ui.find({ type: 'Text', text: /lines 1–18 of 100/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 1–17 of 100/ })).toBeDefined()
   await $.ui.scroll({ ...SCROLL, by: 500 })
-  expect(await ui.find({ type: 'Text', text: /lines 83–100 of 100/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 84–100 of 100/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /evidence/ })).toBeDefined()
   await ui.unmount()
 })
@@ -604,9 +606,9 @@ test('the wheel over the detail scrolls its text, held inside it', async ($, on)
 test('b goes back to the list in one press', async ($, on) => {
   const w = world(on)
   const ui = await openText($, w)
-  expect(await ui.find({ type: 'Text', text: /lines 1–18/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 1–17/ })).toBeDefined()
   await ui.press({ key: (await ui.find({ type: 'Button', text: 'back' }))!.key! })
-  expect(await ui.find({ type: 'Text', text: /lines 1–18/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /lines 1–17/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /evidence/ })).toBeUndefined()
   expect(await ui.find({ type: 'Button', text: /notes\.md/ })).toBeDefined()
   expect(await ui.find({ type: 'Button', text: 'back' })).toBeUndefined()
@@ -628,13 +630,13 @@ test('text that arrives after the person went back is not shown, and a closed pa
   await ui.press({ key: (await ui.find({ type: 'Button', text: /notes\.md/ }))!.key! })
   expect(await ui.find({ type: 'Text', text: /Reading…/ })).toBeDefined()
   await w.clock.advance(3_000)
-  expect(await ui.find({ type: 'Text', text: /lines 1–18/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /lines 1–17/ })).toBeDefined()
   expect(w.showRuns()).toHaveLength(2)
   // The pane closes and opens: it starts from the list.
   await slash($)
   await slash($)
   await w.clock.settle()
-  expect(await ui.find({ type: 'Text', text: /lines 1–18/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /lines 1–17/ })).toBeUndefined()
   expect(await ui.find({ type: 'Button', text: /notes\.md/ })).toBeDefined()
   await ui.unmount()
 })
@@ -719,7 +721,7 @@ test('n more opens its card on its own, the wheel scrolls it, and b from a file 
   await ui.press({ key: (await ui.find({ type: 'Button', text: 'back' }))!.key! })
   expect(await ui.find({ type: 'Text', text: /rows 6–\d+ of 60/ })).toBeDefined()
   await ui.press({ key: (await ui.find({ type: 'Button', text: 'back' }))!.key! })
-  expect(await ui.find({ type: 'Text', text: /◇ Instructions/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /No instruction files/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -768,17 +770,26 @@ test('a claimed start with no card to take still says something', async ($, on) 
   expect(w.toasts).toEqual(['KANON  could not draw the start message, see /kanon'])
 })
 
+/** Every piece of text in a drawn tree, in order. */
+function said(node: unknown): string {
+  if (typeof node === 'string') return node
+  if (Array.isArray(node)) return node.map(said).join('')
+  if (typeof node !== 'object' || node === null) return ''
+  const { props, children } = node as { props?: { children?: unknown }; children?: unknown }
+  return said(children ?? props?.children)
+}
+
 async function drawn($: Engine, data: unknown, columns = 100): Promise<string> {
   const tree = await ($.ui as unknown as { render(e: object): Promise<unknown> }).render({
     plugin: 'kanon', component: 'start', surface: 'terminal', requestId: 'row:1', viewport: { columns, rows: 40 }, props: { text: CARD.line, data },
   })
-  return JSON.stringify(tree)
+  return said(tree) || JSON.stringify(tree)
 }
 
 test('the card names every finding and offers the pane', async ($, on) => {
   world(on)
   const tree = await drawn($, CARD)
-  for (const part of ['2 of 3 instruction files need a look', 'FOREIGN', 'node_modules/dep/CLAUDE.md', 'names src/gone.ts, which no longer exists', '1 project', 'Open']) expect(tree).toContain(part)
+  for (const part of ['2 of 3 instruction files need a look', '✕ foreign', '▲ gone', 'node_modules/dep/CLAUDE.md', 'names src/gone.ts, which no longer exists', '1 project', 'open the pane']) expect(tree).toContain(part)
 })
 
 test('a narrow terminal cuts folders out of a path, never the file name', async ($, on) => {
@@ -786,7 +797,7 @@ test('a narrow terminal cuts folders out of a path, never the file name', async 
   const path = 'packages/some/very/deep/folder/that/goes/on/node_modules/dep/CLAUDE.md'
   const tree = await drawn($, { ...CARD, findings: [{ kind: 'foreign', path, detail: null }] }, 50)
   expect(tree).not.toContain(path)
-  expect(tree).toContain('…/CLAUDE.md')
+  expect(tree).toMatch(/…\/dep\/CLAUDE\.md/)
 })
 
 test('what is left out is counted, and control characters are not drawn', async ($, on) => {
@@ -800,8 +811,8 @@ test('a clean start is one line with no card and no button', async ($, on) => {
   world(on)
   const tree = await drawn($, { line: 'KANON  ✓ 6 instruction files, 3 memories', findings: [], more: 0, counts: [] })
   expect(tree).toContain(' 6 instruction files, 3 memories')
-  expect(tree).not.toContain('round')
-  expect(tree).not.toContain('Open')
+  expect(tree).toContain('規  kanon  ● 6')
+  expect(tree).not.toContain('open the pane')
 })
 
 test('a row this version cannot read is left to the engine', async ($, on) => {
@@ -830,4 +841,67 @@ test('a claimed start is shown even when the hooks beneath fail', async ($, on) 
   const w = world(on, { hooksThrow: true })
   await $.classic.SessionStart({ source: 'startup' } as never).catch(() => undefined)
   expect(w.appended.length).toBe(1)
+})
+
+/** Opens the pane in a Claude Code with this theme, drawing in true colour. */
+async function look($: Engine, on: On, theme: string, opts: Parameters<typeof world>[1] = {}) {
+  const w = world(on, { ...opts, env: { COLORTERM: 'truecolor', TERM: 'xterm-256color' } })
+  on('session.version', () => ({ value: { version: '2.1.358' } as never }))
+  on('config.list', () => ({ value: [{ key: 'theme', value: theme }] as never }))
+  const moves: string[] = []
+  on('config.set', (_$, e) => ({ value: e.value }) as never)
+  on('ui.focus', () => ({}))
+  // The plugin's own calls arrive under its name.
+  on('ui.focus', { plugin: 'kanon' }, (_$, e) => {
+    moves.push(String((e as { key?: string }).key ?? e.element))
+    return {}
+  })
+  await $.session.start(START)
+  await slash($)
+  await w.clock.settle()
+  return { ...w, moves }
+}
+
+test('the pane takes the colours of a dark and a light theme, and Claude Code\'s own in any other', async ($, on) => {
+  await look($, on, 'dark')
+  const ui = await mountPane($)
+  const name = async () => (await ui.find({ type: 'Text', text: 'kanon' }))?.props.color
+  expect(await name()).toBe('#edf3f6')
+  await $.config.set({ key: 'theme', value: 'light' } as never)
+  expect(await name()).toBe('#08090b')
+  await $.config.set({ key: 'theme', value: 'dark-daltonized' } as never)
+  expect(String(await name())).not.toStartWith('#')
+  await ui.unmount()
+})
+
+test('the keyboard goes along into what a button opens, and back to that button', async ($, on) => {
+  const w = await look($, on, 'dark')
+  const ui = await mountPane($)
+  await ui.press({ key: `memory:${NOTES}` })
+  expect(w.moves).toEqual(['key:b'])
+  await ui.press({ key: 'key:b' })
+  expect(w.moves).toEqual(['key:b', `memory:${NOTES}`])
+  await ui.unmount()
+})
+
+test('acknowledging gives the keyboard to the way back, its own button being gone', async ($, on) => {
+  const w = await look($, on, 'dark')
+  const ui = await mountPane($)
+  await ui.press({ key: `memory:${NOTES}` })
+  await ui.press({ key: 'key:a' })
+  await w.clock.settle()
+  expect(w.moves.at(-1)).toBe('key:b')
+  await ui.unmount()
+})
+
+test('a wide pane reads and previews the file the keyboard is on', async ($, on) => {
+  const other = '/home/user/.claude/projects/-home-user-project/memory/other.md'
+  const w = await look($, on, 'dark', { model: () => ran(modelJson([memoryItem(NOTES, '~/notes.md', true), memoryItem(other, '~/other.md', false)])) })
+  const ui = await mountPane($, 140)
+  await w.clock.settle()
+  expect(w.showRuns().map(r => r.at(-1))).toEqual([NOTES])
+  await $.ui.focus({ requestId: PANE, element: `memory:${other}`, origin: { kind: 'person' } } as never)
+  await w.clock.settle()
+  expect(w.showRuns().map(r => r.at(-1))).toEqual([NOTES, other])
+  await ui.unmount()
 })

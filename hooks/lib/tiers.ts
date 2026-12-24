@@ -1,16 +1,12 @@
-// Copied from Knossos-MCP hooks/lib/table.ts at a4412478, trimmed to what Kanon's pane uses.
-/**
- * The pane's tiers. Pure; nothing here reads state. Knossos's table, bars and
- * boundary chips are not copied: the pane lays rows, not tables.
- */
+/** The width from which the pane previews an item beside its list. */
+export const WIDE_MIN = 131
+/** The cells between the list and the preview. */
+export const GRID_GAP = 2
+/** The list's share of a wide pane; the preview takes the rest. */
+const LIST_SHARE = 0.45
 
-/**
- * The pane's three layouts, by the columns its body has: `narrow` (below 80)
- * one column with light cards, `medium` (80 to 130) one column of framed
- * cards that add columns, `wide` (above 130) a two-column grid.
- */
-export type Tier = 'narrow' | 'medium' | 'wide'
-/** The first width of the medium tier, and the last. */
-export const MEDIUM_MIN = 80
-export const MEDIUM_MAX = 130
-export const tierOf = (columns: number): Tier => (columns < MEDIUM_MIN ? 'narrow' : columns <= MEDIUM_MAX ? 'medium' : 'wide')
+/** The two columns of a wide pane's `width`: the list, then the preview. */
+export function gridColumns(width: number): [number, number] {
+  const left = Math.floor((width - GRID_GAP) * LIST_SHARE)
+  return [left, width - GRID_GAP - left]
+}

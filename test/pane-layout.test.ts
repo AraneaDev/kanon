@@ -3,8 +3,6 @@ import { contentPage, contentScroll, hookKey, layout, rowWidth, textTarget, type
 import type { PaneHook, PaneItem, PaneModel, PaneSkill } from '../src/model'
 
 const text = (row: Row): string => row.segments.map(s => s.text).join('')
-const dash = (n: number): string => '─'.repeat(n)
-const blank = (n: number): string => ' '.repeat(n)
 
 const item = (over: Partial<PaneItem> & Pick<PaneItem, 'path' | 'real'>): PaneItem => ({
   kind: 'instruction',
@@ -69,236 +67,233 @@ const run = (over: Partial<LayoutInput> & { model?: PaneModel }): Row[] => {
   return layout({ status: ready(model), view: LIST, columns: 100, rows: 40, feedback: null, frame: 0, ...rest })
 }
 
+/** The rows as text, without the margin and what fills a row to its end. */
+const lines = (rows: Row[]): string[] => rows.map(r => text(r).trim())
+/** A table row: what stands at its left and at its right, whatever the room between them. */
+const across = (rows: Row[], left: string): string => lines(rows).find(l => l.startsWith(left))?.replace(/\s{2,}/g, '  ') ?? `no row starts with ${left}`
+const keysOf = (rows: Row[]) => rows.at(-1)!.segments.filter(s => s.press !== undefined && s.text === `${s.hotkey}: `).map(s => [s.hotkey, s.press])
+const buttons = (rows: Row[]) => rows.flatMap(r => r.segments).filter(s => s.press !== undefined && s.hotkey === undefined)
+
 describe('the list', () => {
-  it('lays a small model out as ruled cards at 100 columns, flagged first, the empty group one line', () => {
-    const rows = run({})
-    expect(rows.slice(0, 19).map(text)).toEqual([
-      ' ',
-      `── ◇ Instructions · 2 ${dash(63)} ! 1 foreign ──`,
-      blank(100),
-      '    ! foreign  node_modules/pkg/CLAUDE.md'.padEnd(100),
-      '    ◦ project  CLAUDE.md'.padEnd(100),
-      ' ',
-      `── ◇ Memory · 1 ${dash(72)} ▲ 1 gone ──`,
-      blank(100),
-      '    ▲ ~/.claude/projects/-home-user-app/memory/notes.md'.padEnd(100),
-      ' ',
-      `── ◇ Hooks · 1 ${dash(83)}──`,
-      blank(100),
-      '    example  SessionStart  ×1  9.1k chars  hooks/start.sh'.padEnd(100),
-      ' ',
-      `── ◇ Skills ${dash(83)} 0 ──`,
-      ' ',
-      `── ◇ Compaction · 1 ${dash(78)}──`,
-      blank(100),
-      '    10:00  auto  160,000 → 40,000 tokens'.padEnd(100),
+  it('leads with whose pane it is, what needs a look and the counts, then a table for each group', () => {
+    const rows = run({ rows: 44 })
+    expect(across(rows, '規')).toBe('規  kanon  app · observed  ▲ 2 need a look')
+    expect(across(rows, '▎  INSTRUCTIONS')).toBe('▎  INSTRUCTIONS  ▎  MEMORY  ▎  HOOKS  ▎  SKILLS')
+    expect(across(rows, '▎  2')).toBe('▎  2  ▎  1  ▎  1  ▎  0')
+    expect(across(rows, '▎  1 foreign')).toBe('▎  1 foreign  ▎  1 gone  ▎  1 added text  ▎  0 invoked')
+    const at = lines(rows).findIndex(l => l.startsWith('INSTRUCTIONS'))
+    expect(lines(rows).slice(at, at + 16).map(l => l.replace(/\s{2,}/g, '  '))).toEqual([
+      'INSTRUCTIONS  2 files  FROM',
+      '',
+      '✕ node_modules/pkg/CLAUDE.md  foreign',
+      '● CLAUDE.md  project',
+      '',
+      'MEMORY  1 file  STATE',
+      '',
+      '▲ ~/.claude/projects/-home-user-app/memory/notes.md  gone',
+      '',
+      'HOOKS  1  TIMES  CHARS  FROM',
+      '',
+      'SessionStart  hooks/start.sh  ×1  9.1k  example',
+      '',
+      'COMPACTION  in tokens  BEFORE  AFTER',
+      '',
+      'auto  10:00  160,000  40,000',
     ])
-    expect(rows.slice(19, 39).every(r => text(r) === ' ')).toBe(true)
-    expect(rows).toHaveLength(40)
-    expect(text(rows[39]!)).toBe(` tab: move  enter: open${blank(68)}observed `)
+    expect(rows).toHaveLength(44)
+    expect(lines(rows).at(-1)).toBe('tab move   enter open')
+    expect(lines(rows).at(-2)).toBe('')
+  })
+
+  it('leaves a group with nothing in it to its tile', () => {
+    expect(run({}).some(r => r.key.startsWith('skills'))).toBe(false)
+  })
+
+  it('says so when nothing needs a look, and when there is nothing', () => {
+    expect(lines(run({ model: { ...small, instructions: [small.instructions[0]!], memory: [] } }))[0]).toEndWith('● nothing to look at')
+    const none = run({ model: { ...small, instructions: [], memory: [] } })
+    expect(lines(none)).toContain('No instruction files in this session.')
+  })
+
+  it('goes without tiles where they would crowd the lists out, and takes the tight form in a low pane', () => {
+    expect(run({ rows: 24, columns: 60 }).some(r => r.key.startsWith('tiles'))).toBe(false)
+    expect(run({ rows: 24 }).filter(r => /^tiles-\d/.test(r.key))).toHaveLength(2)
+    expect(run({ rows: 44 }).filter(r => /^tiles-\d/.test(r.key))).toHaveLength(6)
+  })
+
+  it('gives up its tiles before the blank rows between its tables', () => {
+    const many = { ...big(30), instructions: big(30).instructions.slice(-3) }
+    for (const rows of [22, 24, 26, 30, 34]) {
+      const keys = run({ model: many, rows }).map(r => r.key)
+      if (keys.some(k => k.startsWith('tiles'))) expect(keys).toContain('gap-memory')
+    }
+    const low = run({ model: many, rows: 24 }).map(r => r.key)
+    expect(low.some(k => k.startsWith('tiles'))).toBe(false)
+    for (const group of ['instructions', 'memory', 'hooks', 'skills', 'compaction']) expect(low).toContain(`gap-${group}`)
   })
 
   it('counts an injection under 1,000 characters as itself, and from 1,000 in thousands with one decimal', () => {
     for (const [chars, shown] of [
-      [42, '42 chars'],
-      [999, '999 chars'],
-      [1000, '1.0k chars'],
-      [9100, '9.1k chars'],
-    ] as const) {
-      const rows = run({ model: { ...small, hooks: [hook({ injected: { count: 1, chars, index: 0 } })] } })
-      expect(rows.map(text)).toContain(`    example  SessionStart  ×1  ${shown}  hooks/start.sh`.padEnd(100))
-    }
+      [42, '42'],
+      [999, '999'],
+      [1000, '1.0k'],
+      [9100, '9.1k'],
+    ] as const)
+      expect(across(run({ model: { ...small, hooks: [hook({ injected: { count: 1, chars, index: 0 } })] } }), 'SessionStart')).toBe(`SessionStart  hooks/start.sh  ×1  ${shown}  example`)
   })
 
-  it('lines hooks up in columns: who, event with its matcher, what it injected, the command', () => {
+  it('lines hooks up in columns: the event with its matcher, the command, what it added, whose it is', () => {
     const hooks = [
       hook({ scope: 'user', plugin: null, event: 'PreToolUse', matcher: 'Bash', command: '~/.claude/hooks/guard.sh', injected: null }),
       hook({ injected: { count: 1, chars: 900, index: 0 } }),
       hook({ scope: 'other', plugin: 'unattributed', event: 'UserPromptSubmit', command: '', source: '', injected: { count: 88, chars: 3520, index: 97 } }),
     ]
-    const rows = run({ model: { ...small, hooks } }).map(text)
-    expect(rows).toContain(`── ◇ Hooks · 3 ${dash(83)}──`)
-    expect(rows).toContain('    user          PreToolUse:Bash                    ~/.claude/hooks/guard.sh'.padEnd(100))
-    expect(rows).toContain('    example       SessionStart      ×1   900 chars   hooks/start.sh'.padEnd(100))
-    expect(rows).toContain('    unattributed  UserPromptSubmit  ×88  3.5k chars'.padEnd(100))
+    const rows = run({ model: { ...small, hooks } })
+    expect(across(rows, 'PreToolUse')).toBe('PreToolUse:Bash  ~/.claude/hooks/guard.sh  user')
+    expect(across(rows, 'SessionStart')).toBe('SessionStart  hooks/start.sh  ×1  900  example')
+    expect(across(rows, 'UserPrompt')).toBe('UserPromptSubmit  ×88  3.5k  unattributed')
+    const ends = rows.filter(r => r.key.startsWith('hooks:')).map(r => text(r).trimEnd().length)
+    expect(new Set(ends).size).toBe(1)
   })
 
   it('lists every skill with where it comes from, the invoked ones marked', () => {
     const skills = [skill({ name: 'house-style' }), skill({ scope: 'plugin', plugin: 'example', name: 'example:brainstorming', invoked: true })]
-    const rows = run({ model: { ...small, skills } }).map(text)
-    expect(rows).toContain(`── ◇ Skills · 2 ${dash(82)}──`)
-    expect(rows).toContain('    user     house-style'.padEnd(100))
-    expect(rows).toContain('    example  example:brainstorming  invoked'.padEnd(100))
+    const rows = run({ model: { ...small, skills }, rows: 50 })
+    expect(across(rows, 'house-style')).toBe('house-style  user')
+    expect(across(rows, 'example:brainstorming')).toBe('example:brainstorming  invoked  example')
   })
 
-  it('lists each agent memory under Memory, after the project memory, with its agent and scope', () => {
+  it('lists each agent memory under Memory, after the project memory, with its agent', () => {
     const agentMemory = [{ scope: 'project' as const, agent: 'reviewer', path: '.claude/agent-memory/reviewer/MEMORY.md', real: '/home/user/app/.claude/agent-memory/reviewer/MEMORY.md' }]
-    const rows = run({ model: { ...small, agentMemory } }).map(text)
-    const at = rows.findIndex(t => t.startsWith('── ◇ Memory · 2 '))
-    expect(at).toBeGreaterThan(-1)
-    expect(rows.slice(at + 2, at + 4)).toEqual([
-      '    ▲ ~/.claude/projects/-home-user-app/memory/notes.md'.padEnd(100),
-      '    ◦ reviewer · project  .claude/agent-memory/reviewer/MEMORY.md'.padEnd(100),
+    const rows = run({ model: { ...small, agentMemory }, rows: 50 }).filter(r => r.key.startsWith('memory'))
+    expect(lines(rows).filter(l => l !== '').map(l => l.replace(/\s{2,}/g, '  '))).toEqual([
+      'MEMORY  2 files  STATE  AGENT',
+      '▲ ~/.claude/projects/-home-user-app/memory/notes.md  gone',
+      '● .claude/agent-memory/reviewer/MEMORY.md  reviewer',
     ])
   })
 
-  it('makes a hook event, a skill name and an agent memory file name buttons that open them', () => {
+  it('makes each file name, hook event and skill name a button that opens it, found by its row', () => {
     const skills = [skill({ name: 'house-style' })]
     const agentMemory = [{ scope: 'user' as const, agent: 'reviewer', path: '~/.claude/agent-memory/reviewer/MEMORY.md', real: '/home/user/.claude/agent-memory/reviewer/MEMORY.md' }]
-    const presses = run({ model: { ...small, skills, agentMemory } }).flatMap(r => r.segments).filter(s => s.press?.kind === 'open')
-    expect(presses.map(s => [s.text, s.press])).toEqual([
-      ['CLAUDE.md', { kind: 'open', real: '/home/user/app/node_modules/pkg/CLAUDE.md' }],
-      ['CLAUDE.md', { kind: 'open', real: '/home/user/app/CLAUDE.md' }],
-      ['notes.md', { kind: 'open', real: NOTES }],
-      ['MEMORY.md', { kind: 'open', real: '/home/user/.claude/agent-memory/reviewer/MEMORY.md' }],
-      ['SessionStart', { kind: 'open', hook: hookKey(START) }],
-      ['house-style', { kind: 'open', real: '/home/user/.claude/skills/house-style/SKILL.md' }],
-    ])
-  })
-
-  it('makes each file name a button that opens it, with no marker and no o outside the wide tier', () => {
     for (const columns of [60, 100]) {
-      const rows = run({ columns })
-      const names = rows.flatMap(r => r.segments).filter(s => s.press?.kind === 'open' && 'real' in s.press && s.hotkey === undefined)
-      expect(names.map(s => s.text)).toEqual(['CLAUDE.md', 'CLAUDE.md', 'notes.md'])
-      expect(rows.flatMap(r => r.segments).some(s => s.hotkey !== undefined)).toBe(false)
-      expect(rows.map(text).some(t => t.includes('›'))).toBe(false)
+      const rows = run({ model: { ...small, skills, agentMemory }, rows: 60, columns })
+      expect(buttons(rows).map(s => [s.text, s.press])).toEqual([
+        ['CLAUDE.md', { kind: 'open', real: '/home/user/app/node_modules/pkg/CLAUDE.md' }],
+        ['CLAUDE.md', { kind: 'open', real: '/home/user/app/CLAUDE.md' }],
+        ['notes.md', { kind: 'open', real: NOTES }],
+        ['MEMORY.md', { kind: 'open', real: '/home/user/.claude/agent-memory/reviewer/MEMORY.md' }],
+        ['SessionStart', { kind: 'open', hook: hookKey(START) }],
+        ['house-style', { kind: 'open', real: '/home/user/.claude/skills/house-style/SKILL.md' }],
+      ])
+      for (const b of buttons(rows)) expect(rows.find(r => r.key === b.key)?.segments).toContain(b)
+      expect(keysOf(rows)).toEqual([])
     }
   })
 
-  it('in the wide tier marks the previewed item, o opens it, and a acknowledges it when it has an open verdict', () => {
-    const marked = (rows: Row[]) => rows.map(text).filter(t => t.includes('›'))
-    const foreign = run({ columns: 140 })
-    expect(marked(foreign)).toHaveLength(1)
-    expect(marked(foreign)[0]).toContain('› ! foreign  node_modules/pkg/CLAUDE.md')
-    const keys = (rows: Row[]) => rows.at(-1)!.segments.filter(s => s.press !== undefined).map(s => [s.hotkey, s.press])
-    expect(keys(foreign)).toEqual([['o', { kind: 'open', real: '/home/user/app/node_modules/pkg/CLAUDE.md' }]])
-    const goneFirst = run({ columns: 140, model: { ...small, instructions: [small.instructions[0]!] } })
-    expect(keys(goneFirst)).toEqual([
-      ['o', { kind: 'open', real: NOTES }],
-      ['a', { kind: 'ack', real: NOTES }],
-    ])
+  it('lights the row the keyboard is on, and none while the pane does not have it', () => {
+    const key = `memory:${NOTES}`
+    const lit = (over: Partial<LayoutInput>) => run(over).filter(r => r.segments.some(s => s.fill === 'selected')).map(r => r.key)
+    expect(lit({ ring: key })).toEqual([key])
+    expect(lit({ ring: key, focused: false })).toEqual([])
+    expect(lit({})).toEqual([])
   })
 
-  it('draws the glyphs in their tones', () => {
-    const seg = (glyph: string) => run({}).flatMap(r => r.segments).find(s => s.text === `${glyph} `)
-    expect(seg('!')?.color).toBe('error')
-    expect(seg('▲')?.color).toBe('warning')
-    expect(seg('◦')?.dim).toBe(true)
-  })
-
-  it('narrow gives up the origin column before path folders', () => {
-    const row = (columns: number) => run({ columns }).map(text).find(t => t.includes('pkg/CLAUDE.md') || t.includes('…/'))
-    expect(row(100)).toContain('foreign  node_modules/pkg/CLAUDE.md')
-    expect(row(60)).toContain('  ! node_modules/pkg/CLAUDE.md')
-    expect(row(60)).not.toContain('foreign')
+  it('draws the signs in the colours of their states', () => {
+    const seg = (sign: string) => run({}).slice(1).flatMap(r => r.segments).find(s => s.text === `${sign} `)
+    expect(seg('✕')?.tone).toBe('wrong')
+    expect(seg('▲')?.tone).toBe('look')
+    expect(seg('●')?.tone).toBe('good')
   })
 
   it('cuts a long path in its folders and keeps the file name', () => {
     const deep = item({ path: 'packages/example/very/deep/folder/structure/rules/CLAUDE.md', real: '/home/user/app/deep/CLAUDE.md', origin: 'foreign' })
-    const rows = run({ columns: 40, model: { ...small, instructions: [deep] } })
-    const line = rows.map(text).find(t => t.includes('CLAUDE.md'))!
+    const line = across(run({ columns: 44, model: { ...small, instructions: [deep] } }), '✕')
     expect(line).toContain('…/')
-    expect(line.trimEnd().endsWith('CLAUDE.md')).toBe(true)
+    expect(line).toContain('CLAUDE.md')
   })
 
-  it('says in the list footer which keys work, at every tier: tab and enter, then o and a in the wide tier', () => {
-    expect(text(run({ columns: 60 }).at(-1)!)).toBe(` tab: move  enter: open${blank(28)}observed `)
-    expect(text(run({ columns: 100 }).at(-1)!)).toStartWith(' tab: move  enter: open ')
-    const wide = run({ columns: 140, model: { ...small, instructions: [small.instructions[0]!] } }).at(-1)!
-    expect(text(wide)).toStartWith(' tab: move  enter: open  o: open  a: acknowledge ')
-    // tab and enter are the engine's keys, drawn as text in a key's colours; o and a are the pane's buttons.
-    expect(wide.segments.filter(s => s.press !== undefined).map(s => s.hotkey)).toEqual(['o', 'a'])
-    expect(wide.segments.find(s => s.text === 'tab')?.color).toBe('suggestion')
-    // A list with nothing to open names no key for opening it; a hook or a skill alone can be opened.
-    expect(text(run({ model: { ...small, instructions: [], memory: [], hooks: [] } }).at(-1)!)).not.toContain('enter')
-    expect(text(run({ model: { ...small, instructions: [], memory: [], hooks: [], skills: [skill({ name: 's' })] } }).at(-1)!)).toContain('enter')
-    expect(text(run({ model: { ...small, instructions: [], memory: [] } }).at(-1)!)).toContain('enter: open')
+  it('names in the footer only keys that work here', () => {
+    const foot = (over: Partial<LayoutInput> & { model?: PaneModel }) => lines(run(over)).at(-1)!
+    expect(foot({ columns: 60 })).toBe('tab move   enter open')
+    // A list with nothing to open names no key for it; a hook or a skill alone can be opened.
+    expect(foot({ model: { ...small, instructions: [], memory: [], hooks: [] } })).toBe('')
+    expect(foot({ model: { ...small, instructions: [], memory: [], hooks: [], skills: [skill({ name: 's' })] } })).toContain('enter open')
+    expect(foot({ isTerminal: false })).toBe('')
   })
 
   it('puts feedback in the footer and keeps its keys', () => {
-    const footer = text(run({ feedback: '✓ acknowledged', view: { kind: 'detail', real: NOTES } }).at(-1)!)
-    expect(footer).toContain('b: back')
-    expect(footer).toContain('✓ acknowledged')
-    expect(footer).not.toContain('observed')
-  })
-
-  it('shows the first flagged item beside the list in the wide tier, else a dim hint', () => {
-    const rows = run({ columns: 140 }).map(text)
-    expect(rows.some(t => t.includes('◇ CLAUDE.md · instruction'))).toBe(true)
-    expect(rows.some(t => t.includes('origin   foreign'))).toBe(true)
-    const quiet = { ...small, instructions: [small.instructions[0]!], memory: [] }
-    const rows2 = run({ columns: 140, model: quiet })
-    const hint = rows2.find(r => text(r).includes('Nothing flagged'))
-    expect(hint?.segments.some(s => s.dim)).toBe(true)
-    expect(rows2.map(text).some(t => t.includes('›') || t.includes('o: open') || t.includes('marked'))).toBe(false)
-    const empty = { ...small, instructions: [], memory: [] }
-    const none = run({ columns: 140, model: empty }).map(text)
-    expect(none.some(t => t.includes('No instruction files'))).toBe(true)
-    expect(none.some(t => t.includes('o: open') || t.includes('marked'))).toBe(false)
+    const footer = lines(run({ feedback: '✓ acknowledged', view: { kind: 'detail', real: NOTES } })).at(-1)!
+    expect(footer).toStartWith('b: back')
+    expect(footer).toEndWith('✓ acknowledged')
   })
 
   it('falls back to the list when the opened item is no longer in the model', () => {
     const rows = run({ view: { kind: 'detail', real: '/home/user/app/missing.md' } })
     expect(text(rows.at(-1)!)).not.toContain('b: back')
-    expect(rows.map(text).some(t => t.includes('◇ Instructions'))).toBe(true)
+    expect(rows.some(r => r.key === 'instructions-head')).toBe(true)
+  })
+
+  it('is no higher than what it holds where the pane is not', () => {
+    const rows = run({ isPinned: false, isTerminal: false, rows: 60 })
+    expect(rows.length).toBeLessThan(40)
+    expect(rows.some(r => r.key.startsWith('fill'))).toBe(false)
   })
 })
 
-
-/** The footer of a pane `columns` wide: its keys, then the basis against the right edge. */
-const footerText = (keys: string, columns = 100): string => ` ${keys}${blank(columns - 1 - keys.length - 'observed '.length)}observed `
 const numbered = (n: number): string[] => Array.from({ length: n }, (_, i) => `line ${i + 1}`)
 const textOf = (lines: string[], truncated = false) => ({ title: 'notes.md', lines, truncated })
 
 describe('the detail view', () => {
   const detail = (model: PaneModel, real: string, over: Partial<LayoutInput> = {}) => run({ model, view: { kind: 'detail', real }, rows: 20, content: textOf(numbered(5)), ...over })
   const CARD = [
-    ' ',
-    `── ◇ notes.md · memory ${dash(67)} ▲ gone ──`,
-    blank(100),
-    '    path     ~/.claude/projects/-home-user-app/memory/notes.md'.padEnd(100),
-    '    origin   user'.padEnd(100),
-    '    reason   session_start'.padEnd(100),
-    '    verdict  ▲ gone'.padEnd(100),
-    '    evidence names scripts/deploy.sh, which no longer exists'.padEnd(100),
-    '    state    not acknowledged'.padEnd(100),
+    '',
+    'MEMORY  notes.md',
+    'path      ~/.claude/projects/-home-user-app/memory/notes.md',
+    'origin    user',
+    'reason    session_start',
+    'verdict   ▲ gone',
+    'evidence  names scripts/deploy.sh, which no longer exists',
+    'state     not acknowledged',
+    '',
   ]
-  const RULE = `  ${dash(96)}  `
+  const body = (rows: Row[]) => lines(rows).slice(1, -1)
 
-  it('shows the details, a rule, then the whole text when it fits, with no position line', () => {
+  it('shows the details, then the whole text when it fits, under a heading that counts it', () => {
     const rows = detail(small, NOTES)
-    expect(rows.map(text)).toEqual([...CARD, RULE, ...numbered(5).map(l => `   ${l}`.padEnd(100)), ...Array.from({ length: 4 }, () => ' '), footerText('a: acknowledge  b: back')])
-    const footer = rows.at(-1)!
-    expect(footer.segments.find(s => s.hotkey === 'a')?.press).toEqual({ kind: 'ack', real: NOTES })
-    expect(footer.segments.find(s => s.hotkey === 'b')?.press).toEqual({ kind: 'back' })
-    expect(rows.find(r => r.key === 'detail-rule')?.segments.find(s => s.text.startsWith('─'))?.color).toBe('subtle')
+    expect(body(rows)).toEqual([...CARD, 'CONTENTS  5 lines', ...numbered(5), '', '', ''])
+    expect(keysOf(rows)).toEqual([['b', { kind: 'back' }], ['a', { kind: 'ack', real: NOTES }]])
+    expect(lines(rows).at(-1)).toBe('b: back   a: acknowledge')
+  })
+
+  it('has more air in a pane with room for it', () => {
+    const rows = lines(detail(small, NOTES, { rows: 40 }))
+    const at = rows.indexOf('CONTENTS  5 lines')
+    expect(rows[at + 1]).toBe('')
+    expect(rows[at + 2]).toBe('line 1')
   })
 
   it('windows a long text under the details, says where it is, and offers n', () => {
     const rows = detail(small, NOTES, { content: textOf(numbered(100)) })
-    expect(rows.map(text)).toEqual([...CARD, RULE, ...numbered(8).map(l => `   ${l}`.padEnd(100)), '   lines 1–8 of 100'.padEnd(100), footerText('n: next  a: acknowledge  b: back')])
-    expect(rows.find(r => r.key === 'text-at')?.segments.find(s => s.text.includes('lines'))?.dim).toBe(true)
-    expect(rows.at(-1)!.segments.filter(s => s.press !== undefined).map(s => s.hotkey)).toEqual(['n', 'a', 'b'])
+    expect(body(rows)).toEqual([...CARD, 'CONTENTS  lines 1–7 of 100', ...numbered(7), ''])
+    expect(keysOf(rows).map(k => k[0])).toEqual(['b', 'n', 'a'])
   })
 
   it('pages the text within its bounds while the details stay put', () => {
-    const at = (scroll: number) => run({ view: { kind: 'detail', real: NOTES, scroll }, rows: 20, content: textOf(numbered(100)) }).map(text)
-    const middle = at(8)
-    expect(middle.slice(0, 10)).toEqual([...CARD, RULE])
-    expect(middle.slice(10, 19)).toEqual([...numbered(16).slice(8).map(l => `   ${l}`.padEnd(100)), '   lines 9–16 of 100'.padEnd(100)])
-    expect(middle.at(-1)).toBe(footerText('n: next  p: previous  a: acknowledge  b: back'))
+    const at = (scroll: number) => run({ view: { kind: 'detail', real: NOTES, scroll }, rows: 20, content: textOf(numbered(100)) })
+    const middle = at(7)
+    expect(body(middle)).toEqual([...CARD, 'CONTENTS  lines 8–14 of 100', ...numbered(14).slice(7), ''])
+    expect(keysOf(middle).map(k => k[0])).toEqual(['b', 'n', 'p', 'a'])
     const end = at(10_000)
-    expect(end.slice(0, 10)).toEqual([...CARD, RULE])
-    expect(end[18]).toBe('   lines 93–100 of 100'.padEnd(100))
-    expect(end.at(-1)).toBe(footerText('p: previous  a: acknowledge  b: back'))
-    expect(at(-5)[10]).toBe('   line 1'.padEnd(100))
+    expect(body(end)).toEqual([...CARD, 'CONTENTS  lines 94–100 of 100', ...numbered(100).slice(93), ''])
+    expect(keysOf(end).map(k => k[0])).toEqual(['b', 'p', 'a'])
+    expect(body(at(-5))[10]).toBe('line 1')
   })
 
   it('agrees with the mod about the page and the bounds', () => {
     const input = { status: ready(small), view: { kind: 'detail', real: NOTES } as View, content: textOf(numbered(100)), columns: 100, rows: 20 }
-    expect(contentPage(input)).toBe(8)
-    expect(contentScroll(input, 10_000)).toBe(92)
+    expect(contentPage(input)).toBe(7)
+    expect(contentScroll(input, 10_000)).toBe(93)
     expect(contentScroll(input, -3)).toBe(0)
     expect(contentScroll({ ...input, content: { loading: true } }, 5)).toBe(0)
     expect(contentScroll({ ...input, content: textOf(numbered(5)) }, 5)).toBe(0)
@@ -306,29 +301,24 @@ describe('the detail view', () => {
 
   it('says it is reading, or why it could not, under the details', () => {
     const loading = detail(small, NOTES, { content: { loading: true } })
-    expect(loading.slice(0, 10).map(text)).toEqual([...CARD, RULE])
-    expect(text(loading[10]!)).toBe('   Reading…'.padEnd(100))
-    expect(loading[10]!.segments.find(s => s.text.includes('Reading'))?.dim).toBe(true)
-    expect(text(loading.at(-1)!)).toBe(footerText('a: acknowledge  b: back'))
-    const failed = detail(small, NOTES, { content: { error: 'kanon could not read notes.md' } })
-    expect(failed.slice(0, 10).map(text)).toEqual([...CARD, RULE])
-    expect(failed[10]!.segments.find(s => s.text.includes('could not read'))?.dim).toBe(true)
+    expect(body(loading).slice(0, 11)).toEqual([...CARD, 'CONTENTS', 'Reading…'])
+    expect(body(detail(small, NOTES, { content: { error: 'kanon could not read notes.md' } }))[10]).toBe('kanon could not read notes.md')
     // Absent text reads as still reading, never as an empty file.
-    expect(text(detail(small, NOTES, { content: null })[10]!)).toBe('   Reading…'.padEnd(100))
+    expect(body(detail(small, NOTES, { content: null }))[10]).toBe('Reading…')
   })
 
   it('wraps a long line within the width and counts the lines of the text, not the rows', () => {
     const long = Array.from({ length: 40 }, (_, i) => `word${i}`).join(' ')
     const rows = detail(small, NOTES, { columns: 60, rows: 30, content: textOf(['short', long, 'end'], true) })
     for (const r of rows) expect(rowWidth(r)).toBeLessThanOrEqual(60)
-    const shown = rows.map(text).map(t => t.trim())
+    const shown = lines(rows)
     const first = shown.indexOf('short')
     const last = shown.indexOf('end')
     expect(first).toBeGreaterThan(0)
     expect(shown.slice(first + 1, last).join(' ').replace(/\s+/g, ' ')).toBe(long)
-    expect(shown).not.toContain('lines 1–3 of 3 · truncated')
-    const cut = detail(small, NOTES, { columns: 60, rows: 16, content: textOf(['short', long, 'end'], true) }).map(text).map(t => t.trim())
-    expect(cut.some(t => /^lines 1–\d of 3 · truncated$/.test(t))).toBe(true)
+    expect(shown).toContain('CONTENTS  3 lines · truncated')
+    const cut = lines(detail(small, NOTES, { columns: 60, rows: 16, content: textOf(['short', long, 'end'], true) }))
+    expect(cut.some(l => /^CONTENTS {2}lines 1–\d of 3 · truncated$/.test(l))).toBe(true)
   })
 
   it('strips control characters from the text', () => {
@@ -337,59 +327,64 @@ describe('the detail view', () => {
     for (const r of rows) expect(/[\u0000-\u001F\u007F-\u009F]/.test(text(r))).toBe(false)
   })
 
-  it('offers no acknowledge for an acknowledged item', () => {
-    const acked = { ...gone, acknowledged: true }
-    const rows = detail({ ...small, memory: [acked] }, NOTES).map(text)
-    expect(rows.some(t => t.includes('a: acknowledge'))).toBe(false)
-    expect(rows.some(t => t.includes('state    ✓ acknowledged, still holds'))).toBe(true)
-    expect(rows.at(-1)).toBe(footerText('b: back'))
+  it('offers no acknowledge for an acknowledged item, or one with no verdict', () => {
+    const acked = detail({ ...small, memory: [{ ...gone, acknowledged: true }] }, NOTES)
+    expect(lines(acked)).toContain('state     ● acknowledged, still holds')
+    expect(lines(acked).at(-1)).toBe('b: back')
+    expect(lines(detail(small, '/home/user/app/node_modules/pkg/CLAUDE.md')).at(-1)).toBe('b: back')
   })
 
-  it('offers no acknowledge for an item with no verdict', () => {
-    const rows = detail(small, '/home/user/app/node_modules/pkg/CLAUDE.md').map(text)
-    expect(rows.some(t => t.includes('a: acknowledge'))).toBe(false)
-  })
-
-  it('has no v anywhere: no key, no word, no action', () => {
-    for (const view of [LIST, { kind: 'detail', real: NOTES } as View, { kind: 'detail', hook: hookKey(START) } as View])
-      for (const columns of [60, 100, 140]) {
-        const rows = run({ view, columns, content: textOf(numbered(100)) })
-        const segments = rows.flatMap(r => r.segments)
-        expect(segments.some(s => s.hotkey === 'v')).toBe(false)
-        expect(segments.some(s => (s.press?.kind as string) === 'view')).toBe(false)
-        expect(rows.map(text).some(t => t.includes('v: view') || t.includes('v shows'))).toBe(false)
-      }
-  })
-
-  it('opens full width at every tier, the list gone', () => {
+  it('opens full width at every size, the list gone', () => {
     for (const columns of [60, 100, 140]) {
-      const rows = detail(small, NOTES, { columns }).map(text)
-      expect(rows.some(t => t.includes('◇ Instructions'))).toBe(false)
-      expect(rows[1]).toStartWith('── ◇ notes.md · memory ')
-      expect(rows.some(t => t.trim() === 'line 5')).toBe(true)
+      const rows = detail(small, NOTES, { columns })
+      expect(rows.some(r => r.key.startsWith('instructions'))).toBe(false)
+      expect(lines(rows)).toContain('MEMORY  notes.md')
+      expect(lines(rows)).toContain('line 5')
     }
   })
 })
 
 describe('the wide preview', () => {
-  it('shows the previewed item’s details and the first lines of its text beside the list', () => {
-    const rows = run({ columns: 140, rows: 30, content: { title: 'CLAUDE.md', lines: numbered(100), truncated: false } })
-    const right = rows.map(r => text(r).slice(64))
-    expect(right.some(t => t.includes('◇ CLAUDE.md · instruction'))).toBe(true)
-    expect(right.some(t => t.includes('origin   foreign'))).toBe(true)
-    expect(right.some(t => t.trim() === 'line 1')).toBe(true)
-    expect(right.some(t => /lines 1–\d+ of 100/.test(t))).toBe(true)
+  const wide = (over: Partial<LayoutInput> & { model?: PaneModel } = {}) => run({ columns: 140, rows: 34, ...over })
+  const right = (rows: Row[]) => rows.map(r => text(r).slice(64).trim())
+
+  it('shows the first flagged item beside the list, its row lit, with the first lines of its text', () => {
+    const rows = wide({ content: { title: 'CLAUDE.md', lines: numbered(100), truncated: false } })
+    expect(right(rows)).toContain('INSTRUCTION  CLAUDE.md')
+    expect(right(rows)).toContain('origin    ✕ foreign')
+    expect(right(rows)).toContain('line 1')
+    expect(right(rows).some(l => /^CONTENTS {2}lines 1–\d+ of 100$/.test(l))).toBe(true)
+    expect(rows.filter(r => r.segments.some(s => s.fill === 'selected')).map(r => r.key.split('|')[0])).toEqual(['instructions:/home/user/app/node_modules/pkg/CLAUDE.md'])
     // A preview is read, not paged: its footer offers no n or p.
-    expect(rows.at(-1)!.segments.some(s => s.hotkey === 'n' || s.hotkey === 'p')).toBe(false)
+    expect(keysOf(rows)).toEqual([['o', { kind: 'open', real: '/home/user/app/node_modules/pkg/CLAUDE.md' }]])
+  })
+
+  it('previews the row the keyboard was on last, and keeps it when the keyboard goes on to the keys', () => {
+    for (const ring of [`memory:${NOTES}`, 'key:o']) {
+      const rows = wide({ marked: `memory:${NOTES}`, ring })
+      expect(right(rows)).toContain('MEMORY  notes.md')
+      expect(keysOf(rows)).toEqual([['o', { kind: 'open', real: NOTES }], ['a', { kind: 'ack', real: NOTES }]])
+    }
+    expect(right(wide({ marked: `hooks:${hookKey(START)}` }))).toContain('HOOK  SessionStart')
+    // A row that is gone from the model gives way to the first flagged one.
+    expect(right(wide({ marked: 'memory:/gone.md' }))).toContain('INSTRUCTION  CLAUDE.md')
+  })
+
+  it('says what the preview is for when nothing is flagged', () => {
+    const rows = wide({ model: { ...small, instructions: [small.instructions[0]!], memory: [] } })
+    expect(right(rows)).toContain('Nothing flagged. Move to a file to read it here.')
+    expect(keysOf(rows)).toEqual([])
   })
 
   it('says it is reading while the previewed text has not arrived', () => {
-    expect(run({ columns: 140, rows: 30, content: null }).map(text).some(t => t.includes('Reading…'))).toBe(true)
+    expect(right(wide({ content: null }))).toContain('Reading…')
   })
 
-  it('names the text it shows: the opened item at any tier, the previewed item in the wide list, else none', () => {
-    const at = (view: View, columns: number) => textTarget({ status: ready(small), view, columns })
+  it('names the text it shows: the opened item at any width, the previewed item in the wide list, else none', () => {
+    const at = (view: View, columns: number, marked: string | null = null) => textTarget({ status: ready(small), view, columns, marked })
     expect(at(LIST, 140)).toEqual({ real: '/home/user/app/node_modules/pkg/CLAUDE.md' })
+    expect(at(LIST, 140, `memory:${NOTES}`)).toEqual({ real: NOTES })
+    expect(at(LIST, 140, `hooks:${hookKey(START)}`)).toEqual({ hook: hookKey(START) })
     expect(at(LIST, 100)).toBeNull()
     expect(at({ kind: 'detail', real: NOTES }, 60)).toEqual({ real: NOTES })
     expect(at({ kind: 'detail', real: NOTES }, 140)).toEqual({ real: NOTES })
@@ -404,37 +399,29 @@ describe('the wide preview', () => {
     expect(at({ kind: 'detail', real: '/home/user/app/missing.md' }, 100)).toBeNull()
     expect(at({ kind: 'detail', real: '/home/user/app/missing.md' }, 140)).toEqual({ real: '/home/user/app/node_modules/pkg/CLAUDE.md' })
     expect(textTarget({ status: { kind: 'loading' }, view: { kind: 'detail', real: NOTES }, columns: 100 })).toBeNull()
-    const quiet = { ...small, instructions: [small.instructions[0]!], memory: [] }
-    expect(textTarget({ status: ready(quiet), view: LIST, columns: 140 })).toBeNull()
+    expect(textTarget({ status: ready({ ...small, instructions: [small.instructions[0]!], memory: [] }), view: LIST, columns: 140 })).toBeNull()
   })
 })
 
 describe('loading and errors', () => {
-  it('reads as loading, never as an error', () => {
-    const rows = layout({ status: { kind: 'loading' }, view: LIST, columns: 80, rows: 24, feedback: null, frame: 0 })
-    const heading = rows.flatMap(r => r.segments).find(s => s.text.includes('Reading the session…'))
-    expect(heading?.bold).toBe(true)
+  const at = (over: Partial<LayoutInput>) => layout({ status: { kind: 'loading' }, view: LIST, columns: 80, rows: 24, feedback: null, frame: 0, ...over })
+
+  it('reads as loading, never as an error, and turns a spinner by frame', () => {
+    expect(lines(at({}))[0]).toEndWith('● reading')
+    expect(lines(at({}))).toContain('⠋ Reading the session…')
+    expect(lines(at({ frame: 1 }))).toContain('⠙ Reading the session…')
+    expect(lines(at({ frame: 10 }))).toEqual(lines(at({})))
   })
 
-  it('turns a spinner glyph by frame before the loading text', () => {
-    const at = (frame: number) => text(layout({ status: { kind: 'loading' }, view: LIST, columns: 80, rows: 24, feedback: null, frame }).find(r => text(r).includes('Reading'))!)
-    expect(at(0)).toBe(' ⠋ Reading the session…')
-    expect(at(1)).toBe(' ⠙ Reading the session…')
-    expect(at(10)).toBe(at(0))
+  it('says why it could not read, with one retry', () => {
+    const rows = at({ status: { kind: 'error', reason: 'bun could not start' } })
+    expect(lines(rows)[0]).toEndWith('✕ could not read')
+    expect(lines(rows)).toContain('bun could not start')
+    expect(keysOf(rows)).toEqual([['r', { kind: 'retry' }]])
   })
 
-  it('shows a bold heading, a dim reason and one retry action', () => {
-    const rows = layout({ status: { kind: 'error', reason: 'bun could not start' }, view: LIST, columns: 80, rows: 24, feedback: null, frame: 0 })
-    const segments = rows.flatMap(r => r.segments)
-    expect(segments.find(s => s.bold)).toBeDefined()
-    expect(segments.find(s => s.text.includes('bun could not start'))?.dim).toBe(true)
-    const actions = segments.filter(s => s.press !== undefined)
-    expect(actions).toEqual([{ text: 'r: retry', press: { kind: 'retry' }, hotkey: 'r' }])
-  })
-
-  it('keeps the retry action in a pane one row tall', () => {
-    const rows = layout({ status: { kind: 'error', reason: 'x' }, view: LIST, columns: 40, rows: 1, feedback: null, frame: 0 })
-    expect(rows.map(text)).toEqual([' r: retry'])
+  it('keeps the retry in a pane one row tall', () => {
+    expect(lines(at({ status: { kind: 'error', reason: 'x' }, columns: 40, rows: 1 }))).toEqual(['r: retry'])
   })
 })
 
@@ -482,7 +469,7 @@ describe('the width sweep', () => {
   const fields = (view: View): string[] =>
     layout({ status: ready(model), view, columns: 200, rows: 200, feedback: null, frame: 0, content: { loading: true } })
       .map(r => r.key)
-      .filter(k => k.startsWith('detail-') && !['detail-head', 'detail-under', 'detail-rule'].includes(k))
+      .filter(k => k.startsWith('detail-') && !['detail-top', 'detail-head', 'detail-under', 'detail-end'].includes(k))
   for (const columns of [40, 60, 80, 100, 130, 140, 200])
     for (const height of [8, 24, 60])
       for (const view of views)
@@ -526,8 +513,8 @@ describe('a short, narrow pane', () => {
     expect(rows.length).toBeLessThanOrEqual(9)
   })
 
-  it('keeps the flags in a narrow card header as glyph and count', () => {
-    expect(rows.map(text).some(t => t.startsWith('── ◇ Instructions') && t.includes('≈ 1 · ! 1'))).toBe(true)
+  it('says in the header how many need a look', () => {
+    expect(text(rows[0]!)).toContain('▲ 3 need a look')
   })
 
   it('gives up the detail spacing before its content', () => {
@@ -623,92 +610,76 @@ describe('the hook, skill and agent memory details', () => {
   const said = { title: 'unattributed UserPromptSubmit', lines: ['Remember the house style.'], truncated: false }
 
   it('names who, how often and how much, which one it shows, then its text, with b to go back', () => {
-    const rows = run({ model, view: { kind: 'detail', hook: hookKey(prompt) }, rows: 12, content: said })
-    expect(rows.map(text)).toEqual([
-      ' ',
-      `── ◇ UserPromptSubmit · hook ${dash(69)}──`,
-      blank(100),
-      '    from     unattributed'.padEnd(100),
-      '    injected 88 times'.padEnd(100),
-      '    size     3,520 chars in total'.padEnd(100),
-      '    shown    most recent of 88'.padEnd(100),
-      `  ${dash(96)}  `,
-      '   Remember the house style.'.padEnd(100),
-      ' ',
-      ' ',
-      footerText('b: back'),
+    const rows = run({ model, view: { kind: 'detail', hook: hookKey(prompt) }, rows: 13, content: said })
+    expect(lines(rows).slice(1)).toEqual([
+      '',
+      'HOOK  UserPromptSubmit',
+      'from      unattributed',
+      'injected  88 times',
+      'size      3,520 chars in total',
+      'shown     most recent of 88',
+      '',
+      'WHAT IT ADDED  1 line',
+      'Remember the house style.',
+      '',
+      '',
+      'b: back',
     ])
-    expect(rows.at(-1)!.segments.filter(s => s.press !== undefined).map(s => [s.hotkey, s.press])).toEqual([['b', { kind: 'back' }]])
+    expect(keysOf(rows)).toEqual([['b', { kind: 'back' }]])
   })
 
   it('names a configured hook’s command and the file it was set in', () => {
-    const single = run({ model, view: { kind: 'detail', hook: hookKey(once) }, rows: 14, content: said }).map(text)
-    expect(single).toContain('    from     example'.padEnd(100))
-    expect(single).toContain('    command  hooks/start.sh'.padEnd(100))
-    expect(single).toContain('    source   ~/.claude/plugins/cache/market/example/1.0.0/hooks/hooks.json'.padEnd(100))
-    expect(single).toContain('    injected once'.padEnd(100))
-    expect(single).toContain('    size     900 chars'.padEnd(100))
-    expect(single.some(t => t.includes('most recent'))).toBe(false)
+    const single = lines(run({ model, view: { kind: 'detail', hook: hookKey(once) }, rows: 14, content: said }))
+    for (const l of ['from      example', 'command   hooks/start.sh', 'source    ~/.claude/plugins/cache/market/example/1.0.0/hooks/hooks.json', 'injected  once', 'size      900 chars']) expect(single).toContain(l)
+    expect(single.some(l => l.includes('most recent'))).toBe(false)
   })
 
   it('says a hook that injected nothing added nothing, with its matcher in the title', () => {
-    const rows = run({ model, view: { kind: 'detail', hook: hookKey(quiet) }, rows: 14, content: null }).map(text)
-    expect(rows[1]).toStartWith('── ◇ PreToolUse:Bash · hook ')
-    expect(rows).toContain('    injected nothing this run'.padEnd(100))
-    expect(rows.some(t => t.includes('size'))).toBe(false)
-    expect(rows).toContain('   It added nothing to the context this run.'.padEnd(100))
-    expect(rows.some(t => t.includes('Reading'))).toBe(false)
+    const rows = lines(run({ model, view: { kind: 'detail', hook: hookKey(quiet) }, rows: 14, content: null }))
+    for (const l of ['HOOK  PreToolUse:Bash', 'injected  nothing this run', 'It added nothing to the context this run.']) expect(rows).toContain(l)
+    expect(rows.some(l => l.startsWith('size') || l.includes('Reading'))).toBe(false)
   })
 
   it('opens a skill with where it comes from, its file, whether it ran, then its text', () => {
     const s = skill({ scope: 'plugin', plugin: 'example', name: 'example:brainstorming', invoked: true })
-    const rows = run({ model: { ...small, skills: [s] }, view: { kind: 'detail', real: s.real }, rows: 14, content: { title: 'SKILL.md', lines: ['Ask before building.'], truncated: false } }).map(text)
-    expect(rows[1]).toStartWith('── ◇ example:brainstorming · skill ')
-    expect(rows).toContain('    from     example'.padEnd(100))
-    expect(rows).toContain('    path     ~/.claude/skills/example:brainstorming/SKILL.md'.padEnd(100))
-    expect(rows).toContain('    invoked  this run'.padEnd(100))
-    expect(rows).toContain('   Ask before building.'.padEnd(100))
+    const rows = lines(run({ model: { ...small, skills: [s] }, view: { kind: 'detail', real: s.real }, rows: 14, content: { title: 'SKILL.md', lines: ['Ask before building.'], truncated: false } }))
+    for (const l of ['SKILL  example:brainstorming', 'from      example', 'path      ~/.claude/skills/example:brainstorming/SKILL.md', 'invoked   this run', 'Ask before building.']) expect(rows).toContain(l)
   })
 
   it('opens an agent memory with its agent and scope', () => {
     const m = { scope: 'project' as const, agent: 'reviewer', path: '.claude/agent-memory/reviewer/MEMORY.md', real: '/home/user/app/.claude/agent-memory/reviewer/MEMORY.md' }
-    const rows = run({ model: { ...small, agentMemory: [m] }, view: { kind: 'detail', real: m.real }, rows: 14, content: null }).map(text)
-    expect(rows[1]).toStartWith('── ◇ MEMORY.md · agent memory ')
-    expect(rows).toContain('    agent    reviewer'.padEnd(100))
-    expect(rows).toContain('    scope    project'.padEnd(100))
-    expect(rows).toContain('    path     .claude/agent-memory/reviewer/MEMORY.md'.padEnd(100))
+    const rows = lines(run({ model: { ...small, agentMemory: [m] }, view: { kind: 'detail', real: m.real }, rows: 14, content: null }))
+    for (const l of ['AGENT MEMORY  MEMORY.md', 'agent     reviewer', 'scope     project', 'path      .claude/agent-memory/reviewer/MEMORY.md']) expect(rows).toContain(l)
   })
 
   it('says a hook whose command another plugin shares cannot be told apart, rather than that it added nothing', () => {
     const shared = hook({ plugin: 'one', command: 'sh "s.sh"', injected: null, shared: true })
     const m = { ...small, hooks: [shared] }
-    expect(run({ model: m }).map(text)).toContain('    one  SessionStart  shared  sh "s.sh"'.padEnd(100))
-    const rows = run({ model: m, view: { kind: 'detail', hook: hookKey(shared) }, rows: 14, content: null }).map(text)
-    expect(rows).toContain('    injected cannot be told apart'.padEnd(100))
-    expect(rows.some(t => t.includes('It added nothing'))).toBe(false)
-    expect(rows.some(t => t.includes('runs the same command'))).toBe(true)
+    expect(across(run({ model: m }), 'SessionStart')).toBe('SessionStart  sh "s.sh"  shared  one')
+    const rows = lines(run({ model: m, view: { kind: 'detail', hook: hookKey(shared) }, rows: 14, content: null }))
+    expect(rows).toContain('injected  cannot be told apart')
+    expect(rows.some(l => l.includes('It added nothing'))).toBe(false)
+    expect(rows.some(l => l.includes('runs the same command'))).toBe(true)
   })
 
   it('falls back to the list when the hook is no longer in the model', () => {
-    const rows = run({ model, view: { kind: 'detail', hook: hookKey(hook({ event: 'Stop' })) } })
-    expect(rows.map(text).some(t => t.includes('◇ Instructions'))).toBe(true)
+    expect(run({ model, view: { kind: 'detail', hook: hookKey(hook({ event: 'Stop' })) } }).some(r => r.key === 'instructions-head')).toBe(true)
   })
 })
 
 /**
  * A hotkey works only while the pane holds the keyboard. Live, after Escape
  * or a click in the prompt, `b` went into the prompt and the pane seemed not
- * to go back at all. The footer says so instead of the basis.
+ * to go back at all. The footer says so.
  */
 describe('focus', () => {
-  it('a pane without the keyboard says how to give it, in place of the basis', () => {
-    const footer = text(run({ focused: false }).at(-1)!)
-    expect(footer).toContain('click the pane for its keys')
-    expect(footer).not.toContain(small.basis)
-  })
-  it('a focused pane, or one that does not say, shows the basis', () => {
-    expect(text(run({ focused: true }).at(-1)!)).toContain(small.basis)
-    expect(text(run({}).at(-1)!)).toContain(small.basis)
+  it('a pane without the keyboard says how to give it, beside its keys', () => {
+    const view: View = { kind: 'detail', real: NOTES }
+    expect(lines(run({ focused: false, view })).at(-1)).toMatch(/^b: back .*click the pane for its keys$/)
+    expect(lines(run({ focused: true, view })).at(-1)).not.toContain('click the pane')
+    expect(lines(run({ view })).at(-1)).not.toContain('click the pane')
+    // Where both do not fit, the way back stays.
+    expect(lines(run({ focused: false, view, columns: 34 })).at(-1)).toStartWith('b: back')
   })
 })
 
@@ -729,12 +700,12 @@ describe('a card opened on its own', () => {
 
   it('shows only that card, its rows from the top, where they are, and n and b', () => {
     const rows = card().map(text)
-    expect(rows.some(t => t.includes('◇ Instructions'))).toBe(false)
-    expect(rows[1]).toStartWith('── ◇ Skills · 40 ')
+    expect(rows.some(t => t.includes('INSTRUCTIONS'))).toBe(false)
+    expect(rows[2]!.trim()).toStartWith('SKILLS  rows 1–')
     expect(rows.some(t => t.includes('skill-00'))).toBe(true)
     expect(rows.some(t => /rows 1–\d+ of 40/.test(t))).toBe(true)
     const footer = card().at(-1)!
-    expect(footer.segments.filter(s => s.press !== undefined).map(s => s.hotkey)).toEqual(['n', 'b'])
+    expect(keysOf(card()).map(k => k[0])).toEqual(['b', 'n'])
     expect(text(footer)).toContain('enter: open')
   })
 
@@ -744,7 +715,7 @@ describe('a card opened on its own', () => {
     expect(later.some(t => t.includes('skill-00'))).toBe(false)
     // Past the end it holds at the last full page, so 30 and 10,000 draw the same rows.
     expect(card(10_000).map(text)).toEqual(later)
-    expect(card(10_000).at(-1)!.segments.map(s => s.hotkey).filter(Boolean)).toEqual(['p', 'b'])
+    expect(keysOf(card(10_000)).map(k => k[0])).toEqual(['b', 'p'])
     const page = contentPage({ status: ready(m), view: { kind: 'card', group: 'skills' }, columns: 100, rows: 20, content: null })
     expect(page).toBeGreaterThan(5)
     expect(contentScroll({ status: ready(m), view: { kind: 'card', group: 'skills' }, columns: 100, rows: 20, content: null }, 10_000)).toBe(40 - page)
@@ -757,7 +728,7 @@ describe('a card opened on its own', () => {
 
   it('reads no text, and falls back to the list for a card the model does not have', () => {
     expect(textTarget({ status: ready(m), view: { kind: 'card', group: 'skills' }, columns: 140 })).toBeNull()
-    expect(run({ model: m, view: { kind: 'card', group: 'nope' } }).map(text).some(t => t.includes('◇ Instructions'))).toBe(true)
+    expect(run({ model: m, view: { kind: 'card', group: 'nope' } }).map(text).some(t => t.includes('INSTRUCTIONS'))).toBe(true)
   })
 
   for (const columns of [40, 60, 100, 140, 200])

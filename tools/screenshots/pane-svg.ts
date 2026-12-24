@@ -14,10 +14,9 @@
  * exchange is synthetic and says so here: no session produced it. The prompt
  * box and the mode line sit under both, as in the terminal.
  *
- * The colours are Claude Code's theme keys (hooks/lib/palette.ts) mapped to
- * fixed values on a dark ground, the same mapping Minos's session card uses,
- * because an SVG cannot follow a terminal's theme. One `<text>` per line, its
- * runs as `<tspan>`s, so the columns stay true.
+ * The colours are the UI kit's dark set (hooks/kit), the ones the pane has in
+ * Claude Code's dark theme, because an SVG cannot follow a terminal's theme.
+ * One `<text>` per line, its runs as `<tspan>`s, so the columns stay true.
  *
  * With `--detail`, one item is opened in place, as a press on its name opens
  * it; `--content` is what a real `kanon show` printed for it, the text the
@@ -28,24 +27,13 @@
  */
 import { layout, type Content, type Row, type Segment, type View } from '../../hooks/lib/layout'
 import { cells } from '../../hooks/lib/text'
+import { paint as painted } from '../../hooks/kit/paint'
+import { asCard, startRows } from '../../hooks/lib/start'
 import type { PaneModel } from '../../src/model'
 
 const GROUND = '#10151d'
 const BODY = '#b8c0cb'
-const DIM = '#63707f'
-const BONE = '#ece5d5'
 const FRAME = '#3a4553'
-const THEME: Record<string, string> = {
-  text: BONE,
-  success: '#7fb3a3',
-  warning: '#d8a13f',
-  suggestion: '#9a8fd0',
-  error: '#cf6a63',
-  inactive: DIM,
-  subtle: FRAME,
-  claude: '#d97757',
-  userMessageBackground: '#1f2733',
-}
 
 const FONT_SIZE = 13
 const LINE_HEIGHT = 19
@@ -109,43 +97,11 @@ function wrap(text: string, width: number, lead: Segment, rest: Omit<Segment, 't
   return lines
 }
 
-/** The rows and columns the start card's border runs around, set when it is laid out. */
-const frame = { rows: 0, cols: 0 }
-
-type CardData = { text: string; model: { line: string; findings: { kind: string; path: string; detail: string | null }[]; more: number; counts: { origin: string; n: number }[] } }
-
-/**
- * The start card as hooks/mod/start.tsx draws it. Only Claude Code can run
- * that drawing, so its layout is repeated here; every word is the CLI's own,
- * from `kanon start --take`. Change one and look at the other.
- */
+/** The start card's rows, by the code that draws them in Claude Code, from what `kanon start --take` printed. */
 async function startCard(file: string, max: number): Promise<Line[]> {
-  const { model: card } = JSON.parse(await Bun.file(file).text()) as CardData
-  if (card.findings.length === 0) throw new Error('the planted session has nothing to look at, so there is no card')
-  const TAG = 12
-  const short = (s: string, n: number): string => {
-    const name = s.slice(s.lastIndexOf('/') + 1)
-    return cells(s) <= n ? s : `${s.slice(0, Math.max(1, n - name.length - 2))}…/${name}`
-  }
-  const room = max - 6 - TAG
-  const say = card.line.replace(/^KANON\s+!\s+/, '')
-  const counts = [...card.counts.map((c) => `${c.n} ${c.origin}`), ...(card.more > 0 ? [`+${card.more} more`] : [])].join('   ')
-  const body: Segment[][] = card.findings.flatMap((f) => {
-    const color = f.kind === 'foreign' ? 'error' : 'warning'
-    const tag = `● ${f.kind === 'foreign' ? 'FOREIGN' : f.kind}`.padEnd(TAG)
-    return [
-      [{ text: tag, color }, { text: short(f.path, room), color: 'text' }],
-      ...(f.detail === null ? [] : wrap(f.detail, room, { text: '' }, { dim: true }).map((l) => [{ text: ' '.repeat(TAG) }, ...l.runs])),
-    ] as Segment[][]
-  })
-  const size = (runs: Segment[]): number => runs.reduce((n, s) => n + cells(s.text), 0)
-  const button = '[ Open ]'
-  const inner = Math.max(5 + 6 + cells(say), cells(counts) + 6 + cells(button), ...body.map(size))
-  const spread = (a: Segment, b: Segment): Segment[] => [a, { text: ' '.repeat(inner - cells(a.text) - cells(b.text)) }, b]
-  const inside: Segment[][] = [spread({ text: 'KANON', bold: true }, { text: say, color: 'warning' }), [], ...body, [], spread({ text: counts, dim: true }, { text: button, color: 'text' })]
-  frame.rows = inside.length + 2
-  frame.cols = inner + 6
-  return [{ runs: [] }, ...inside.map((runs) => ({ runs: [{ text: '   ' }, ...runs] })), { runs: [] }]
+  const card = asCard((JSON.parse(await Bun.file(file).text()) as { model?: unknown }).model)
+  if (card === null || card.findings.length === 0) throw new Error('the planted session has nothing to look at, so there is no card')
+  return startRows(card, max + 2).map((runs) => ({ runs }))
 }
 
 /**
@@ -155,7 +111,7 @@ async function startCard(file: string, max: number): Promise<Line[]> {
  */
 async function chatLines(): Promise<Line[]> {
   if (chatFile === undefined) return []
-  const prompt = (text: string): Line[] => [...wrap(text, CHAT, { text: '> ', dim: true }, { dim: true }), { runs: [] }]
+  const prompt = (text: string): Line[] => [...wrap(text, CHAT, { text: '> ', tone: 'quiet' }, { tone: 'quiet' }), { runs: [] }]
   const reply = (text: string): Line[] => [...wrap(text, CHAT, { text: '⏺ ' }), { runs: [] }]
   return [
     ...(await startCard(chatFile, CHAT)),
@@ -172,15 +128,14 @@ const withChat = startFile === undefined && chat.length > 0
 
 const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-/** One run's colour and weight as SVG attributes, as hooks/mod/draw.tsx styles a Text: its theme key, else `inactive` when dim. */
+/** One run's colour and weight as SVG attributes, in the colours hooks/mod/draw.tsx gives a Text. */
 function paint(s: Segment): string {
-  const fill = s.color !== undefined ? (THEME[s.color] ?? BODY) : s.dim === true ? DIM : s.bold === true ? BONE : BODY
-  return [`fill="${fill}"`, s.bold === true ? 'font-weight="bold"' : ''].filter(Boolean).join(' ')
+  return [`fill="${s.tone === undefined ? BODY : (painted(s, 'dark').color ?? BODY)}"`, s.bold === true ? 'font-weight="bold"' : ''].filter(Boolean).join(' ')
 }
 
 const chatCols = withChat ? CHAT + GAP : 0
 const footerRows = withChat ? 4 : 0
-const width = Math.ceil((startFile === undefined ? chatCols + columns : frame.cols) * CHAR_WIDTH + PAD * 2)
+const width = Math.ceil((startFile === undefined ? chatCols + columns : Math.max(...chat.map((l) => l.runs.reduce((n, s) => n + cells(s.text), 0)))) * CHAR_WIDTH + PAD * 2)
 const height = (startFile === undefined ? rows + footerRows : chat.length) * LINE_HEIGHT + PAD * 2
 const y = (row: number): number => PAD + LINE_HEIGHT * (row + 1) - 5
 const x = (col: number): number => PAD + col * CHAR_WIDTH
@@ -191,7 +146,8 @@ const text = (line: Line, row: number, col: number) => {
   let at = col
   for (const s of line.runs) {
     const w = cells(s.text)
-    if (s.bg !== undefined) drawn.push(`  <rect x="${x(at)}" y="${y(row) - LINE_HEIGHT + 6}" width="${w * CHAR_WIDTH}" height="${LINE_HEIGHT}" fill="${THEME[s.bg] ?? FRAME}"/>`)
+    const fill = painted(s, 'dark').backgroundColor
+    if (fill !== undefined) drawn.push(`  <rect x="${x(at)}" y="${y(row) - LINE_HEIGHT + 6}" width="${w * CHAR_WIDTH}" height="${LINE_HEIGHT}" fill="${fill}"/>`)
     at += w
   }
   const spans = line.runs.filter((s) => s.text !== '').map((s) => `<tspan ${paint(s)}>${escapeXml(s.text)}</tspan>`).join('')
@@ -200,12 +156,6 @@ const text = (line: Line, row: number, col: number) => {
 
 chat.slice(0, rows).forEach((line, i) => text(line, i, 0))
 if (startFile === undefined) pane.forEach((row, i) => text({ runs: row.segments }, i, chatCols))
-if (frame.rows > 0) {
-  // The card's border as one shape: box characters leave gaps at this line height.
-  const top = y(0) - LINE_HEIGHT / 2 + 5
-  drawn.push(`  <rect x="${x(0) + CHAR_WIDTH / 2}" y="${top}" width="${(frame.cols - 1) * CHAR_WIDTH}" height="${(frame.rows - 1) * LINE_HEIGHT}" rx="7" fill="none" stroke="${THEME.warning}"/>`)
-}
-
 if (withChat) {
   // The rule between the chat and the pane, as the terminal draws a docked pane.
   const ruleX = x(CHAT + 1) + CHAR_WIDTH / 2
@@ -213,8 +163,8 @@ if (withChat) {
   // The prompt box and the mode line under both columns.
   const boxTop = y(rows) - LINE_HEIGHT + 10
   drawn.push(`  <rect x="${PAD}" y="${boxTop}" width="${(chatCols + columns) * CHAR_WIDTH}" height="${LINE_HEIGHT * 2}" rx="6" fill="none" stroke="${FRAME}"/>`)
-  text({ runs: [{ text: '> ', dim: true }] }, rows + 1, 1)
-  text({ runs: [{ text: '? for shortcuts', dim: true }] }, rows + 3, 1)
+  text({ runs: [{ text: '> ', tone: 'quiet' }] }, rows + 1, 1)
+  text({ runs: [{ text: '? for shortcuts', tone: 'quiet' }] }, rows + 3, 1)
 }
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}" font-size="${FONT_SIZE}">

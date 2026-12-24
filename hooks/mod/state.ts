@@ -7,6 +7,7 @@
  * and reset on a hot reload, which is what the pane wants. It never
  * remembers being open, so a fresh load starting from "closed" is correct.
  */
+import { NO_LOOK, type Look } from '../kit/look'
 import type { Content, Status, Target, View } from '../lib/layout'
 import type { Port, Timer } from './port'
 
@@ -41,7 +42,13 @@ export const mod = {
     running: false,
   },
   /** The pane's size at its last render: what `n`, `p` and the wheel page and clamp by. */
-  drawn: { columns: 60, rows: 40 },
+  drawn: { columns: 60, rows: 40, isPinned: true, isTerminal: true },
+  /** What decides the pane's colours, read at the session's start and when the pane opens. */
+  look: NO_LOOK as Look,
+  /** Where the keyboard is and was: the button that has it, and the row of the list it was on last, which a wide pane previews. */
+  focus: { ring: null as string | null, marked: null as string | null },
+  /** The buttons that opened what the pane shows, the last one last: `b` gives the keyboard back to it. */
+  from: [] as string[],
   /** Whether the pane is open, as this module last saw it opened or closed. */
   open: false,
   /**
@@ -117,6 +124,8 @@ export function paneOpened(io: Port): void {
   mod.generation += 1
   mod.open = true
   mod.view = { kind: 'list' }
+  mod.focus = { ring: null, marked: null }
+  mod.from = []
   mod.feedback = null
   forgetText()
   setStatus(io, { kind: 'loading' })

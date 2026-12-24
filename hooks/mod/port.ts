@@ -10,6 +10,8 @@
  * has no `claude-code` module) and `test/pane-cli.test.ts` can import them.
  * Each member is the subset of the engine's signature the mod uses.
  */
+import type { Look } from '../kit/look'
+
 
 /** A timer the clock started: `cancel()` before it fires stops it. */
 export type Timer = { cancel(): void }
@@ -18,6 +20,8 @@ export type Timer = { cancel(): void }
 export type RunResult = { exitCode: number; stdout: string; stderr: string }
 
 export type Port = {
+  /** What decides the pane's colours. */
+  look(): Promise<Look>
   clock: {
     after(ms: number, run: () => void): Timer
     every(ms: number, run: () => void): Timer
@@ -27,6 +31,8 @@ export type Port = {
     close(args: { id: string }): Promise<unknown>
     panes(): Promise<readonly { id: string }[]>
     invalidate(event: 'ui.render'): void
+    /** Moves the keyboard to a button of the pane. False when the engine did not. */
+    focus(key: string): Promise<boolean>
     log(text: string, options: { to: 'debug' }): void
     toast(text: string): void
   }
