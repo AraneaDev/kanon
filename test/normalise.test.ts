@@ -214,12 +214,12 @@ const start = (raw: Record<string, unknown>) =>
 
 test('a SessionStart payload yields a start event with its source and transcript', () => {
   const [e] = normalise([start({ source: 'compact', transcript_path: '/t/x.jsonl' })])
-  expect(e).toEqual({ t: '2026-10-24T10:00:00Z', ev: 'start', source: 'compact', transcript: '/t/x.jsonl' })
+  expect(e).toEqual({ t: '2026-10-24T10:00:00Z', ev: 'start', source: 'compact', transcript: '/t/x.jsonl', agentId: null })
 })
 
 test('a SessionStart without source is unknown', () => {
   const [e] = normalise([start({})])
-  expect(e).toEqual({ t: '2026-10-24T10:00:00Z', ev: 'start', source: 'unknown', transcript: null })
+  expect(e).toEqual({ t: '2026-10-24T10:00:00Z', ev: 'start', source: 'unknown', transcript: null, agentId: null })
 })
 
 test('compactions counts compact starts only', () => {
@@ -235,4 +235,26 @@ test('transcriptOf takes the last start event that names one', () => {
   ])
   expect(transcriptOf(events)).toBe('/t/b.jsonl')
   expect(transcriptOf([])).toBeNull()
+})
+
+/**
+ * A subagent that compacts fires SessionStart into the main session's log,
+ * told apart only by `agent_id`. Taken for a run of its own it hid every load
+ * recorded before it, so files that had loaded were reported missing.
+ */
+const row = (hook: string, raw: object): string => JSON.stringify({ t: '2026-12-24T08:00:00Z', hook, raw })
+const mainStart = row('SessionStart', { source: 'startup', transcript_path: '/t/main.jsonl' })
+const mainLoad = row('InstructionsLoaded', { file_path: '/r/CLAUDE.md', load_reason: 'session_start' })
+const agentStart = row('SessionStart', { source: 'compact', agent_id: 'a1', transcript_path: '/t/agent.jsonl' })
+
+test('a subagent start does not begin a new run', () => {
+  expect(currentRun([mainStart, mainLoad, agentStart])).toEqual([mainStart, mainLoad, agentStart])
+})
+
+test('a subagent compaction is not a session compaction', () => {
+  expect(compactions(normalise([mainStart, agentStart]))).toBe(0)
+})
+
+test('the session transcript is never taken from a subagent start', () => {
+  expect(transcriptOf(normalise([mainStart, agentStart]))).toBe('/t/main.jsonl')
 })

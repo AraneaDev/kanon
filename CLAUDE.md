@@ -227,6 +227,9 @@ of the same one.
 - **`may-be-stale` never makes Claude ask.** It is a report row and a one-line note on Read. Only
   `gone` goes in the brief and is raised at the moment of reliance. Under the brief's cap,
   missing < gone < FOREIGN, so a FOREIGN note never warns about a row Claude cannot see.
+- **A subagent's `SessionStart` is not the session's.** A subagent that compacts fires one into the
+  session's log, told apart only by `agent_id`. It never bounds a run, counts as a compaction, or
+  names the transcript, and its brief is predicted and goes to Claude alone.
 - **An acknowledgement lasts until the item or a file it names changes** (`namedDigests`).
 - **Warn once per item per compaction epoch.** The epoch counts `compact` starts over the whole
   session log, not the current run, which restarts at each compact.

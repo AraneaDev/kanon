@@ -24,6 +24,12 @@ interface Wrapped {
  * present and no loads follow it yet -- which is what makes the brief fall
  * back to prediction instead of claiming to have observed a previous run.
  *
+ * A subagent's SessionStart is not a boundary. A subagent that compacts fires
+ * one into the session's log, and only `agent_id` tells it apart: 52 of them
+ * were found in real logs on 2026-12-24, all with source `compact`. The
+ * session's own files do not load again after it, so cutting there reported
+ * every one of them missing.
+ *
  * A log with no marker at all yields every line, which is the behaviour that
  * predates this function. No session gets worse than it was.
  */
@@ -33,12 +39,19 @@ export function currentRun(lines: string[]): string[] {
     const text = cleanLine(line)
     if (!text) continue
     try {
-      if ((JSON.parse(text) as { hook?: string }).hook === 'SessionStart') start = i
+      const w = JSON.parse(text) as Wrapped
+      if (w.hook === 'SessionStart' && agentIdOf(w.raw) === null) start = i
     } catch {
       // A line that will not parse cannot be trusted to mark a boundary.
     }
   }
   return lines.slice(start)
+}
+
+/** The subagent a payload belongs to, or null for the main session. */
+function agentIdOf(raw: Record<string, unknown> | null | undefined): string | null {
+  const id = raw?.agent_id
+  return typeof id === 'string' && id !== '' ? id : null
 }
 
 /**
@@ -121,7 +134,7 @@ export function normalise(lines: string[]): Event[] {
     if (w.hook === 'SessionStart') {
       const source = typeof raw.source === 'string' ? raw.source : 'unknown'
       const transcript = typeof raw.transcript_path === 'string' ? raw.transcript_path : null
-      out.push({ t, ev: 'start', source, transcript })
+      out.push({ t, ev: 'start', source, transcript, agentId: agentIdOf(raw) })
       continue
     }
 
@@ -130,14 +143,14 @@ export function normalise(lines: string[]): Event[] {
   return out
 }
 
-/** The transcript path named by the last start event that carries one. */
+/** The transcript path named by the session's own last start event that carries one. */
 export function transcriptOf(events: Event[]): string | null {
   let found: string | null = null
-  for (const e of events) if (e.ev === 'start' && e.transcript) found = e.transcript
+  for (const e of events) if (e.ev === 'start' && e.agentId === null && e.transcript) found = e.transcript
   return found
 }
 
-/** How many times the context was compacted: start events with source `compact`. */
+/** How many times the session's own context was compacted: its start events with source `compact`. */
 export function compactions(events: Event[]): number {
-  return events.filter((e) => e.ev === 'start' && e.source === 'compact').length
+  return events.filter((e) => e.ev === 'start' && e.agentId === null && e.source === 'compact').length
 }

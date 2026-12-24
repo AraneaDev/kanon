@@ -29,7 +29,8 @@ export interface LoadEvent {
 }
 export interface ConfigEvent { t: string; ev: 'config'; source: string; path: string | null }
 export interface UnparsedEvent { t: string; ev: 'unparsed'; raw: string }
-export interface StartEvent { t: string; ev: 'start'; source: string; transcript: string | null }
+/** `agentId` is set when a subagent's own start (its compaction) landed in the session's log. */
+export interface StartEvent { t: string; ev: 'start'; source: string; transcript: string | null; agentId: string | null }
 export type Event = LoadEvent | ConfigEvent | StartEvent | UnparsedEvent
 
 export interface Classified {

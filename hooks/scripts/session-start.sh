@@ -34,7 +34,10 @@ cwd=$(printf '%s' "$payload" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]
 # CLI reads as "not given"; it then looks for the path the recorded
 # SessionStart named, and failing that judges instruction files alone.
 transcript=$(printf '%s' "$payload" | sed -n 's/.*"transcript_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+# Present only when a subagent's own context started over; the user has
+# already been told what governs the session, so only Claude is addressed.
+agent=$(printf '%s' "$payload" | sed -n 's/.*"agent_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 [ -z "$sid" ] && exit 0
 command -v bun >/dev/null 2>&1 || exit 0
-bun "$root/src/cli.ts" brief --session "$sid" --cwd "${cwd:-$PWD}" --transcript "$transcript" --hook 2>/dev/null
+bun "$root/src/cli.ts" brief --session "$sid" --cwd "${cwd:-$PWD}" --transcript "$transcript" ${agent:+--agent} --hook 2>/dev/null
 exit 0
