@@ -492,8 +492,8 @@ function judgeSteering(
   }
 }
 
-function briefInput(session: string | undefined, cwd: string): BriefInput {
-  const report = observedReport(session, cwd)
+function briefInput(session: string | undefined, cwd: string, predict = false): BriefInput {
+  const report = predict ? null : observedReport(session, cwd)
   const home = claudeHome()
   // Both come from sessionRoot(), so both are already realpathed.
   const root = report ? report.root : sessionRoot(cwd)
@@ -541,9 +541,9 @@ function briefInput(session: string | undefined, cwd: string): BriefInput {
  * No colour on either. This text is quoted verbatim into a JSON payload and
  * read by a model; see src/colour.ts for why that rules escape codes out.
  */
-function hookPayload(event: 'SessionStart' | 'UserPromptSubmit' | 'PreToolUse', text: string): string {
+function hookPayload(event: 'SessionStart' | 'UserPromptSubmit' | 'PreToolUse', text: string, toUser = true): string {
   return JSON.stringify({
-    systemMessage: text,
+    ...(toUser ? { systemMessage: text } : {}),
     hookSpecificOutput: { hookEventName: event, additionalContext: text },
   })
 }
@@ -757,8 +757,13 @@ function runBrief(session: string | undefined, cwd: string): void {
   // nothing about what governs it is the failure this command exists to
   // prevent, so an unrecorded session falls back to prediction rather
   // than to silence.
-  const text = brief(briefInput(session, cwd), firstDirective)
-  console.log(flag('hook') ? hookPayload('SessionStart', text) : text)
+  //
+  // `--agent` marks a subagent's own start. The log then describes the main
+  // session, which is no evidence about the subagent, so the brief predicts.
+  // It goes to Claude alone: the user was told at the session's own start.
+  const agent = flag('agent')
+  const text = brief(briefInput(session, cwd, agent), firstDirective)
+  console.log(flag('hook') ? hookPayload('SessionStart', text, !agent) : text)
 }
 
 function runAudit(cwd: string): void {

@@ -1858,3 +1858,54 @@ test('show cuts a file at 256 KiB and says so', async () => {
   expect(shown.truncated).toBe(true)
   expect(shown.lines.join('\n').length).toBeLessThanOrEqual(256 * 1024)
 })
+
+/** A main session whose subagent has just compacted; see currentRun(). */
+function afterSubagentCompaction() {
+  const { home, repo, env } = isolated('kanon-agent-start-')
+  writeFileSync(join(repo, 'CLAUDE.md'), 'Root rules.')
+  mkdirSync(join(home, 'sessions'), { recursive: true })
+  const line = (hook: string, raw: object): string =>
+    JSON.stringify({ t: '2026-12-24T08:00:00Z', hook, raw: { session_id: 's1', cwd: repo, hook_event_name: hook, ...raw } })
+  writeFileSync(
+    join(home, 'sessions', 's1.jsonl'),
+    [
+      line('SessionStart', { source: 'startup' }),
+      line('InstructionsLoaded', { file_path: join(repo, 'CLAUDE.md'), load_reason: 'session_start', memory_type: 'Project' }),
+      line('SessionStart', { source: 'compact', agent_id: 'a1', agent_type: 'general-purpose' }),
+    ].join('\n') + '\n',
+  )
+  return { home, repo, env }
+}
+
+test('a subagent compaction leaves the report whole', async () => {
+  const { repo, env } = afterSubagentCompaction()
+  const out = await run(['report', '--session', 's1', '--cwd', repo], env)
+  expect(out).toContain('session_start')
+  expect(out).not.toContain('missing')
+})
+
+/** Through the script, because the script is what recognises a subagent's payload. */
+async function startHook(payload: object, env: Record<string, string>): Promise<Record<string, unknown>> {
+  const proc = Bun.spawn(['sh', join(import.meta.dir, '..', 'hooks', 'scripts', 'session-start.sh')], {
+    env: { ...process.env, ...env, CLAUDE_PLUGIN_ROOT: join(import.meta.dir, '..') },
+    stdin: new Blob([JSON.stringify(payload)]),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  const out = await new Response(proc.stdout).text()
+  await proc.exited
+  return JSON.parse(out) as Record<string, unknown>
+}
+
+test('a subagent start tells Claude, as a prediction, and shows the user nothing', async () => {
+  const { repo, env } = afterSubagentCompaction()
+  const out = await startHook({ session_id: 's1', cwd: repo, source: 'compact', agent_id: 'a1' }, env)
+  expect(out).not.toHaveProperty('systemMessage')
+  expect(JSON.stringify(out.hookSpecificOutput)).toContain('(predicted)')
+})
+
+test('a main session start still shows the user the brief', async () => {
+  const { repo, env } = isolated('kanon-main-start-')
+  const out = await startHook({ session_id: 's2', cwd: repo, source: 'startup' }, env)
+  expect(out).toHaveProperty('systemMessage')
+})
