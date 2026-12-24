@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { instructionFiles, managedSettings } from '../src/discover/settings'
+import { excluder, loadExcludes } from '../src/discover/excludes'
+import { autoMemoryDirectory, hasManagedText, instructionFiles, managedSettings } from '../src/discover/settings'
+import { managedPath } from '../src/origin'
 import { tmp } from './tmp'
 
 const mode = (value: unknown): string => JSON.stringify({ pluginConfigs: { 'cc-plugin-agents-md@builtin': { options: { instructionFiles: value } } } })
@@ -47,4 +50,44 @@ test('a value of the wrong shape is no value', () => {
   writeFileSync(join(home, 'settings.json'), mode(7))
   writeFileSync(join(root, '.claude', 'settings.json'), '{"pluginConfigs":null}')
   expect(instructionFiles(root, home, managed)).toBe('claude-md-or-agents-md')
+})
+
+test('hidden files among the managed settings are ignored', () => {
+  const { managed } = layers()
+  writeFileSync(join(managed, 'managed-settings.d', '.a.json'), '{"n":1}')
+  expect(managedSettings(managed)).toEqual([])
+})
+
+test('excludes from managed settings join the others', () => {
+  const { root, home, managed } = layers()
+  writeFileSync(join(home, 'settings.json'), '{"claudeMdExcludes":["/a/**"]}')
+  writeFileSync(join(managed, 'managed-settings.json'), '{"claudeMdExcludes":["/b/**", 7]}')
+  expect(loadExcludes(root, home, managed)).toEqual(['/a/**', '/b/**'])
+})
+
+test('no pattern excludes the managed CLAUDE.md itself', () => {
+  const excluded = excluder(['**/CLAUDE.md'])
+  expect(excluded('/repo/CLAUDE.md')).toBe(true)
+  expect(excluded(managedPath())).toBe(false)
+})
+
+test('managed text counts only as text, and only from managed settings', () => {
+  const { managed } = layers()
+  expect(hasManagedText(managed)).toBe(false)
+  writeFileSync(join(managed, 'managed-settings.json'), '{"claudeMd":"  "}')
+  expect(hasManagedText(managed)).toBe(false)
+  writeFileSync(join(managed, 'managed-settings.json'), '{"claudeMd":"Run the linter."}')
+  expect(hasManagedText(managed)).toBe(true)
+})
+
+test('a custom memory folder is absolute or under the home, and nothing else', () => {
+  const { root, home, managed } = layers()
+  const set = (v: unknown): void => writeFileSync(join(home, 'settings.json'), JSON.stringify({ autoMemoryDirectory: v }))
+  expect(autoMemoryDirectory(root, home, managed)).toBeNull()
+  set('/mem/dir')
+  expect(autoMemoryDirectory(root, home, managed)).toBe('/mem/dir')
+  set('~/mem')
+  expect(autoMemoryDirectory(root, home, managed)).toBe(join(homedir(), 'mem'))
+  set('mem')
+  expect(autoMemoryDirectory(root, home, managed)).toBeNull()
 })

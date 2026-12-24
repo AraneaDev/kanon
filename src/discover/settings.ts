@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { homedir } from 'node:os'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { managedPath } from '../origin'
 
 export type Settings = Record<string, unknown>
@@ -29,7 +30,7 @@ function read(path: string): Settings | null {
 export function managedSettings(dir: string = dirname(managedPath())): Settings[] {
   let extra: string[] = []
   try {
-    extra = readdirSync(join(dir, 'managed-settings.d')).filter((n) => n.endsWith('.json')).sort()
+    extra = readdirSync(join(dir, 'managed-settings.d')).filter((n) => n.endsWith('.json') && !n.startsWith('.')).sort()
   } catch {
     // No such folder, which is the usual case.
   }
@@ -58,4 +59,20 @@ export function instructionFiles(root: string, homeConfig: string, managedDir?: 
     if (typeof value === 'string' && INSTRUCTION_FILES.includes(value)) mode = value as InstructionFiles
   }
   return mode
+}
+
+/** Instructions an organisation set as text, with no file behind them. Only managed settings may. */
+export function hasManagedText(managedDir?: string): boolean {
+  return managedSettings(managedDir).some((s) => typeof s.claudeMd === 'string' && s.claudeMd.trim() !== '')
+}
+
+/** The memory folder a setting names, or null for the default one beside the transcript. */
+export function autoMemoryDirectory(root: string, homeConfig: string, managedDir?: string): string | null {
+  let dir: string | null = null
+  for (const { autoMemoryDirectory: value } of settingsLayers(root, homeConfig, managedDir)) {
+    if (typeof value !== 'string') continue
+    if (value.startsWith('~/')) dir = join(homedir(), value.slice(2))
+    else if (isAbsolute(value)) dir = resolve(value)
+  }
+  return dir
 }

@@ -9,6 +9,7 @@ import { MANAGED_POLICY_DIRS } from './stale'
 import { brief, type BriefInput } from './brief'
 import { COLOUR, colourEnabled, paintFor, stripControl } from './colour'
 import { discover, subdirCandidates } from './discover'
+import { autoMemoryDirectory, hasManagedText } from './discover/settings'
 import { digest, merge, SNAPSHOT_VERSION } from './drift'
 import { paneModel, MODEL_VERSION, type PaneModel } from './model'
 import { prune, readBack, readStart } from './limits'
@@ -191,7 +192,7 @@ function collect(session: string, cwd: string, withSteering = false, mayJudge = 
 
   // One run-scoped read of the transcript serves every section built from it.
   const facts = transcriptFacts(events)
-  const report = buildReport(events, candidates, root, home, importedBy, skipped, previous?.files ?? null, facts.instructions)
+  const report = { ...buildReport(events, candidates, root, home, importedBy, skipped, previous?.files ?? null, facts.instructions), managedText: hasManagedText() }
   return withSteering ? { ...report, ...steeredBy(report, events, facts, home, mayJudge) } : report
 }
 
@@ -480,7 +481,7 @@ function judgeSteering(
       home: homedir(),
       instructions: files,
       extra,
-      memoryDir: transcript ? join(dirname(transcript), 'memory') : null,
+      memoryDir: autoMemoryDirectory(root, claudeHome()) ?? (transcript ? join(dirname(transcript), 'memory') : null),
       facts,
       probe: gitProbe(root, { deadline }),
       written: (path, kind) => writtenAt(root, path, kind, deadline),

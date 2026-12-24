@@ -20,7 +20,7 @@ function fixture() {
     root,
     ruleset: '2026-10',
     loaded: [{ path: foreign, origin: 'foreign', reason: 'nested_traversal', viaImport: null, gitIgnored: null, gitTracked: null }],
-    missing: [], quiet: [], config: [], modelDisagrees: [], originDisagrees: [], subagentLoads: [], skipped: [], drift: null, autoMemory: [],
+    missing: [], quiet: [], config: [], modelDisagrees: [], originDisagrees: [], subagentLoads: [], managedText: false, skipped: [], drift: null, autoMemory: [],
     steered: [
       { path: foreign, kind: 'instruction', origin: 'foreign', digest: 'd1', verdict: null, acknowledged: false },
       { path: memory, kind: 'memory', origin: 'user', digest: 'd2', verdict: { level: 'gone', evidence: 'names `scripts/release.sh`, which no longer exists' }, acknowledged: false },

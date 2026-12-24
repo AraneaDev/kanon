@@ -2,7 +2,7 @@ import { lstatSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { sessionRoot } from '../origin'
 import { DEPENDENCY_SEGMENTS, type Candidate, type SkipReason, type Skipped } from '../types'
-import { loadExcludes } from './excludes'
+import { excluder, loadExcludes } from './excludes'
 import { resolveImports } from './imports'
 import { ruleCandidates } from './rules'
 import { instructionFiles } from './settings'
@@ -110,9 +110,7 @@ export function discover(
   // so its imports must never be followed. A file imported by a second,
   // non-excluded parent still seeds normally, since only the excluded
   // parent's path is dropped from the seed list, not the imported result.
-  const excludes = loadExcludes(root, homeConfig)
-  const globs = excludes.map((g) => new Bun.Glob(g))
-  const isExcluded = (p: string): boolean => globs.some((g) => g.match(p))
+  const isExcluded = excluder(loadExcludes(root, homeConfig))
 
   const launchPaths = [...base, ...rules]
     .filter((c) => c.label === 'launch')
