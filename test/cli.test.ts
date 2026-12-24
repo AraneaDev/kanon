@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { hashFile, SNAPSHOT_VERSION } from '../src/drift'
 import { sessionRoot } from '../src/origin'
 import { readAcks, readSnapshot, readSteering, readWarned, readWatermark, snapshotPath, steeringPath, writeAcks, writeSnapshot, writeSteering, writeWatermark } from '../src/state'
@@ -2040,4 +2040,45 @@ test('a session id that is a path claims nothing', async () => {
   const { home, env } = isolated('kanon-card-path-')
   await run(['start', '--claim', '--session', '../evil'], env)
   expect(existsSync(join(home, 'evil.card'))).toBe(false)
+})
+
+/** A subagent that compacts writes its own start into the log; the session's transcript window is not its to move. */
+test('a subagent start leaves what the transcript says about the session alone', async () => {
+  const { home, repo, env } = isolated('kanon-cli-agent-transcript-')
+  writeFileSync(join(repo, 'AGENTS.md'), 'Prefer short answers.\n')
+  const transcript = join(home, 'transcript.jsonl')
+  writeFileSync(
+    transcript,
+    JSON.stringify({ type: 'attachment', timestamp: '2026-10-24T08:00:00.400Z', attachment: { type: 'instructions', files: [{ path: join(repo, 'AGENTS.md'), type: 'Project' }] } }) + '\n',
+  )
+  mkdirSync(join(home, 'sessions'), { recursive: true })
+  const start = (t: string, more: object) => JSON.stringify({ t, hook: 'SessionStart', raw: { session_id: 's', hook_event_name: 'SessionStart', cwd: repo, transcript_path: transcript, ...more } })
+  writeFileSync(join(home, 'sessions', 's.jsonl'), [start('2026-10-24T08:00:00Z', { source: 'startup' }), start('2026-10-24T09:00:00Z', { source: 'compact', agent_id: 'a1' })].join('\n') + '\n')
+  const out = await run(['report', '--session', 's', '--cwd', repo], env)
+  expect(out).toContain('AGENTS.md')
+  expect(out).not.toContain('nothing recorded')
+  expect(out).not.toContain('NOT LOADED')
+})
+
+/** What the user's own parent CLAUDE.md imports is as much theirs as that file is. */
+test('a file imported by the parent folder\'s CLAUDE.md is not foreign, in the brief, the report or the notice', async () => {
+  const { home, repo, env } = isolated('kanon-cli-parent-import-')
+  const work = dirname(repo)
+  mkdirSync(join(work, 'shared'), { recursive: true })
+  writeFileSync(join(work, 'CLAUDE.md'), '@shared/style.md\n')
+  writeFileSync(join(work, 'shared', 'style.md'), 'Use British spelling.\n')
+  const said = JSON.parse(await run(['brief', '--hook', '--session', 'new', '--cwd', repo], env))
+  expect(JSON.stringify(said)).not.toContain('FOREIGN')
+  mkdirSync(join(home, 'sessions'), { recursive: true })
+  const load = (file: string, reason: string) => ({ t: '2026-10-24T00:00:01Z', hook: 'InstructionsLoaded', raw: { session_id: 's', hook_event_name: 'InstructionsLoaded', cwd: repo, file_path: file, load_reason: reason } })
+  const lines = [
+    { t: '2026-10-24T00:00:00Z', hook: 'SessionStart', raw: { session_id: 's', hook_event_name: 'SessionStart', cwd: repo, source: 'startup' } },
+    load(join(work, 'CLAUDE.md'), 'session_start'),
+    load(join(work, 'shared', 'style.md'), 'include'),
+  ]
+  writeFileSync(join(home, 'sessions', 's.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
+  const report = await run(['report', '--session', 's', '--cwd', repo], env)
+  expect(report).toContain('style.md')
+  expect(report).not.toContain('FOREIGN')
+  expect(await run(['notice', '--session', 's', '--cwd', repo, '--hook'], env)).not.toContain('style.md')
 })

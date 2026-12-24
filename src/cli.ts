@@ -261,7 +261,8 @@ function transcriptFacts(events: Event[]): TranscriptFacts {
 function runTranscript(events: Event[]): { text: string; since: Date } | null {
   const path = transcriptOf(events)
   let since: Date | null = null
-  for (const e of events) if (e.ev === 'start') since = new Date(e.t)
+  // A subagent that compacts writes its own start; the session's run did not begin there.
+  for (const e of events) if (e.ev === 'start' && e.agentId === null) since = new Date(e.t)
   if (path === null || since === null || Number.isNaN(since.getTime())) return null
   const floor = since
   const buf = readBack(path, (head) => reachesBefore(head.toString('utf8'), floor))
@@ -328,13 +329,14 @@ function unobserved(path: string, origin: Origin, reason: string): Classified {
  * exactly as a real load would be.
  */
 function predictedFiles(cwd: string, home: string, root: string): Classified[] {
-  return launchFiles(discover(cwd, home).candidates, root, home)
+  const { candidates, own } = discover(cwd, home)
+  return launchFiles(candidates, root, home, own)
 }
 
-function launchFiles(candidates: Candidate[], root: string, home: string): Classified[] {
+function launchFiles(candidates: Candidate[], root: string, home: string, own: ReadonlySet<string>): Classified[] {
   return candidates
     .filter((c) => c.label === 'launch')
-    .map((c) => unobserved(c.path, classify(c.path, root, home), 'expected at launch'))
+    .map((c) => unobserved(c.path, classify(c.path, root, home, own), 'expected at launch'))
 }
 
 /**
@@ -346,10 +348,10 @@ function launchFiles(candidates: Candidate[], root: string, home: string): Class
  * cannot, so neither is judged.
  */
 const JUDGED_LABELS: ReadonlySet<Candidate['label']> = new Set(['launch', 'path-scoped', 'on-demand'])
-function loadableFiles(candidates: Candidate[], root: string, home: string): Classified[] {
+function loadableFiles(candidates: Candidate[], root: string, home: string, own: ReadonlySet<string>): Classified[] {
   return candidates
     .filter((c) => JUDGED_LABELS.has(c.label))
-    .map((c) => unobserved(c.path, classify(c.path, root, home), c.label))
+    .map((c) => unobserved(c.path, classify(c.path, root, home, own), c.label))
 }
 
 /**
@@ -499,15 +501,15 @@ function briefInput(session: string | undefined, cwd: string, predict = false): 
   const home = claudeHome()
   // Both come from sessionRoot(), so both are already realpathed.
   const root = report ? report.root : sessionRoot(cwd)
-  const { candidates } = discover(cwd, home)
-  const files = report ? report.loaded : launchFiles(candidates, root, home)
+  const { candidates, own } = discover(cwd, home)
+  const files = report ? report.loaded : launchFiles(candidates, root, home, own)
   // Everything that can load is judged into the cache, for the notice and
   // the report; the brief speaks only of what governs the session now --
   // the files above and the memories -- so its count and rows are those.
   // `files` go first, so an observed load keeps its own classification; the
   // other loadable files go after the memories, so a judging deadline that
   // runs out never costs the brief one of its own rows.
-  const judged = steering(root, files, runEvents(session), loadableFiles(candidates, root, home))
+  const judged = steering(root, files, runEvents(session), loadableFiles(candidates, root, home, own))
   const shown = new Set(files.map((f) => realPath(f.path)))
   // Drift is no longer the brief's to tell: the report carries it, and the
   // brief names only what is gone or foreign.
@@ -659,10 +661,10 @@ function buildModel(cwd: string): PaneModel {
   // Unobserved: predict, exactly as `brief` does, with every loadable file judged.
   const home = claudeHome()
   const root = sessionRoot(cwd)
-  const { candidates } = discover(cwd, home)
-  const files = launchFiles(candidates, root, home)
+  const { candidates, own } = discover(cwd, home)
+  const files = launchFiles(candidates, root, home, own)
   const launch = new Set(files.map((f) => f.path))
-  const extra = loadableFiles(candidates, root, home).filter((f) => !launch.has(f.path))
+  const extra = loadableFiles(candidates, root, home, own).filter((f) => !launch.has(f.path))
   const events = runEvents(session)
   // A failed judging lists the files unjudged, exactly as steering() does: an
   // empty list would tell the person the session has no instruction files.
@@ -795,13 +797,13 @@ function runAudit(cwd: string): void {
   // enter. Both are needed: the first covers what launches and what the
   // rules directories hold, the second is the dependency tree, which is
   // where the file nobody chose to install usually sits.
-  const { candidates } = discover(cwd, home)
+  const { candidates, own } = discover(cwd, home)
   const seen = new Set(candidates.map((c) => c.path))
   const swept = subdirCandidates(root, true).filter((c) => !seen.has(c.path))
 
   const entries: AuditEntry[] = [...candidates, ...swept].map((c) => ({
     path: c.path,
-    origin: classify(c.path, root, home),
+    origin: classify(c.path, root, home, own),
     label: c.label,
   }))
 
@@ -838,7 +840,7 @@ function runAlarm(session: string | undefined, cwd: string): void {
 }
 
 /** The foreign files among `lines` that loaded for a reason the brief did not already name. */
-function freshForeign(lines: string[], root: string, home: string): Classified[] {
+function freshForeign(lines: string[], cwd: string, root: string, home: string): Classified[] {
   const fresh: Classified[] = []
   for (const e of normalise(lines)) {
     if (e.ev !== 'loaded') continue
@@ -856,7 +858,10 @@ function freshForeign(lines: string[], root: string, home: string): Classified[]
     if (fresh.some((f) => f.path === path)) continue
     fresh.push(unobserved(path, 'foreign', e.reason))
   }
-  return fresh
+  if (fresh.length === 0) return fresh
+  // Only now, because walking the imports is too much for every prompt.
+  const { own } = discover(cwd, home)
+  return fresh.filter((f) => !own.has(f.path))
 }
 
 /**
@@ -920,7 +925,7 @@ function runNotice(session: string | undefined, cwd: string): void {
     .filter((l) => l.trim().length > 0)
   const seen = readWatermark(kanonHome(), session)
   const root = sessionRoot(cwd)
-  const fresh = freshForeign(lines.slice(seen), root, claudeHome())
+  const fresh = freshForeign(lines.slice(seen), cwd, root, claudeHome())
 
   const slice = lines.slice(seen)
   const now = epoch(session)
@@ -986,11 +991,11 @@ function itemPath(spelled: string, root: string): string {
 function freshSteering(cwd: string, root: string): Steered[] | null {
   const session = latestSessionFor(cwd)
   const home = claudeHome()
-  const { candidates } = discover(cwd, home)
+  const { candidates, own } = discover(cwd, home)
   const report = session !== undefined && existsSync(sessionFile(session)) ? collect(session, cwd, false) : null
-  const files = report && report.loaded.length > 0 ? report.loaded : launchFiles(candidates, root, home)
+  const files = report && report.loaded.length > 0 ? report.loaded : launchFiles(candidates, root, home, own)
   const listed = new Set(files.map((f) => realPath(f.path)))
-  const extra = loadableFiles(candidates, root, home).filter((f) => !listed.has(realPath(f.path)))
+  const extra = loadableFiles(candidates, root, home, own).filter((f) => !listed.has(realPath(f.path)))
   const events = runEvents(session)
   return judgeSteering(root, files, events, transcriptFacts(events), extra)
 }

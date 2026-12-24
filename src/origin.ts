@@ -98,11 +98,40 @@ export function isOwnAncestorFile(path: string, root: string, uid: number | unde
   }
 }
 
+const NONE: ReadonlySet<string> = new Set()
+
+/**
+ * The real paths of the imports that start at one of the user's own files
+ * above the root. Such a file loads like the project's own, so what it pulls
+ * in with `@path` is theirs too, and calling it FOREIGN would accuse them at
+ * every start. Ownership is checked on the import itself as well: a file
+ * someone else can write stays FOREIGN whoever points at it.
+ */
+export function ownImports(importedBy: ReadonlyMap<string, string>, root: string, uid: number | undefined = process.getuid?.()): ReadonlySet<string> {
+  const own = new Set<string>()
+  for (const [path, first] of importedBy) {
+    const seen = new Set<string>()
+    let from: string | undefined = first
+    while (from !== undefined && !seen.has(from) && !isOwnAncestorFile(from, root, uid)) {
+      seen.add(from)
+      from = importedBy.get(from)
+    }
+    if (from === undefined || seen.has(from)) continue
+    try {
+      if (uid === undefined || statSync(path).uid === uid) own.add(realPath(resolve(path)))
+    } catch {
+      // Gone since it was found: nobody vouches for it.
+    }
+  }
+  return own
+}
+
 /**
  * Exactly one origin per file, first match wins. Reaching a file through an
- * import is not an origin; it is recorded separately as viaImport.
+ * import is not an origin; it is recorded separately as viaImport. `own` is
+ * the one exception, see `ownImports`.
  */
-export function classify(path: string, root: string, homeConfig: string): Origin {
+export function classify(path: string, root: string, homeConfig: string, own: ReadonlySet<string> = NONE): Origin {
   // The shared resolver, not a local one: every path comparison in this
   // codebase has to resolve both sides the same way, and a second copy is how
   // two of them drift apart. It falls back to the path as given, which is what
@@ -120,7 +149,7 @@ export function classify(path: string, root: string, homeConfig: string): Origin
   const given = resolve(path)
   if (isUnder(p, home) || isUnder(p, realPath(home)) || isUnder(given, home) || isUnder(given, realPath(home))) return 'user'
   if (hasDependencySegment(p, root)) return 'foreign'
-  if (!isUnder(p, root) && !isOwnAncestorFile(given, root)) return 'foreign'
+  if (!isUnder(p, root) && !isOwnAncestorFile(given, root) && !own.has(p)) return 'foreign'
   if (basename(given) === 'CLAUDE.local.md') return 'local'
   return 'project'
 }

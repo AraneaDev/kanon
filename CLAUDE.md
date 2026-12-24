@@ -15,7 +15,7 @@ published to npm. `package.json` exists for the toolchain and the version stamp 
 bun install
 bun run check                      # typecheck + full suite; the gate before any commit
 bun run typecheck                  # tsc --noEmit
-bun test                           # ~909 tests, all under test/
+bun test                           # ~994 tests, all under test/
 sh tools/mod-test.sh                # the pane mod tests, via claude plugin test
 bun test test/render.test.ts       # one file
 bun test -t "substring of a name"  # one test
@@ -60,7 +60,7 @@ of the same one.
 
 ### The modules
 
-- `src/cli.ts` — entry point for all ten commands (`model --json` feeds the pane, `show` prints an item's text for its detail view), one `run*` function each; `main()` only prunes,
+- `src/cli.ts` — entry point for all eleven commands (`model --json` feeds the pane, `start` hands the mod its start card, `show` prints an item's text for its detail view), one `run*` function each; `main()` only prunes,
   resolves the session and dispatches. `report` prints and atomically writes
   `~/.kanon/reports/<id>.txt`; `alarm` prints a `{"systemMessage": ...}` object or nothing.
   `observedReport()` is the one place that decides whether `brief` and `whose` speak from
@@ -240,7 +240,8 @@ of the same one.
   raises the mid-session notice, marked as a subagent's.
 - **The git root bounds a linked worktree, not a normal checkout.** Claude Code loads instruction
   files and rules from every folder above cwd, so `ancestorChain()` climbs past the root and
-  `isOwnAncestorFile()` vouches for what it finds there. A file another user owns stays FOREIGN.
+  `isOwnAncestorFile()` vouches for what it finds there, and `ownImports()` for what those files import. A file another
+  user owns stays FOREIGN.
 - **AGENTS.md is a fallback for the whole chain.** One CLAUDE.md or CLAUDE.local.md on it, the user's
   own aside, keeps every AGENTS.md out, unless the project instructions setting says otherwise.
 - **An acknowledgement lasts until the item or a file it names changes** (`namedDigests`).

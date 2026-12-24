@@ -13,11 +13,12 @@
 # second process spawned just to escape a string, and no printf/sed quoting
 # that could hand Claude Code a malformed payload if it got a character wrong.
 #
-# That object carries the brief twice, on both of SessionStart's channels.
+# That object uses both of SessionStart's channels, one per reader.
 # `systemMessage` is shown in the transcript and, per the hook contract, is
 # never added to Claude's context; `hookSpecificOutput.additionalContext` is
-# the half that reaches the model. The brief is written for Claude, so
-# emitting only the first would address it to a reader that never gets it.
+# the half that reaches the model. The user gets the short start message on
+# the first, unless the mod claimed it for its card; Claude gets the brief on
+# the second.
 set -u
 # CLAUDE_PLUGIN_ROOT is set by Claude Code for a plugin hook, but `set -u`
 # turns an unset one into an abort carrying a non-zero status, and it aborts

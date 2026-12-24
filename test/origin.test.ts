@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { mkdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { classify, hasDependencySegment, isOwnAncestorFile, managedPath, sessionRoot } from '../src/origin'
+import { classify, hasDependencySegment, isOwnAncestorFile, managedPath, ownImports, sessionRoot } from '../src/origin'
 import { tmp } from './tmp'
 
 function tree(): string {
@@ -224,4 +224,18 @@ test('the checkout around a linked worktree stays foreign, a submodule\'s does n
   expect(isOwnAncestorFile(join(dir, 'CLAUDE.md'), repo)).toBe(false)
   writeFileSync(join(repo, '.git'), 'gitdir: ../.git/modules/repo\n')
   expect(isOwnAncestorFile(join(dir, 'CLAUDE.md'), repo)).toBe(true)
+})
+
+/** The importer vouches, through any number of hops, but never for someone else's file or a dependency's. */
+test('only an import that starts at the user\'s own parent file is vouched for', () => {
+  const { dir, repo, home } = parent()
+  const [style, deep, dep] = [join(dir, 'notes.md'), join(dir, 'sibling', 'CLAUDE.md'), join(dir, 'node_modules', 'x', 'r.md')]
+  mkdirSync(join(dir, 'node_modules', 'x'), { recursive: true })
+  writeFileSync(dep, '')
+  const by = new Map([[style, join(dir, 'CLAUDE.md')], [deep, style], [dep, style]])
+  const own = ownImports(by, repo)
+  expect([style, deep, dep].map((p) => classify(p, repo, home, own))).toEqual(['project', 'project', 'foreign'])
+  expect(ownImports(by, repo, statSync(style).uid + 1).size).toBe(0)
+  expect(classify(style, repo, home, ownImports(new Map([[style, join(repo, 'CLAUDE.md')]]), repo))).toBe('foreign')
+  expect(ownImports(new Map([[style, deep], [deep, style]]), repo).size).toBe(0)
 })

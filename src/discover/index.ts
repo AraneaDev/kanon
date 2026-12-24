@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { sessionRoot } from '../origin'
+import { sessionRoot, ownImports } from '../origin'
 import { DEPENDENCY_SEGMENTS, type Candidate, type SkipReason, type Skipped } from '../types'
 import { excluder, loadExcludes } from './excludes'
 import { resolveImports } from './imports'
@@ -90,7 +90,7 @@ export function subdirCandidates(cwd: string, includeDependencies = false): Cand
 export function discover(
   cwd: string,
   homeConfig: string,
-): { root: string; candidates: Candidate[]; skipped: Skipped[]; importedBy: Map<string, string> } {
+): { root: string; candidates: Candidate[]; skipped: Skipped[]; importedBy: Map<string, string>; own: ReadonlySet<string> } {
   const root = sessionRoot(cwd)
 
   // Keyed by path so the same file being flagged more than once (e.g. a
@@ -144,5 +144,5 @@ export function discover(
   // used to do exactly that, which is why viaImport was always null outside
   // tests that hand-built the map. This is the one real walk of the import
   // graph; there must not be a second.
-  return { root, candidates, skipped: [...skippedByPath.values()], importedBy: imported }
+  return { root, candidates, skipped: [...skippedByPath.values()], importedBy: imported, own: ownImports(imported, root) }
 }
