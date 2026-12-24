@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/AraneaDev/kanon/compare/v1.1.0...v1.2.0) (2026-12-24)
+
+
+### Features
+
+* draw the pane and the start card in the AraneaDev house style ([#85](https://github.com/AraneaDev/kanon/issues/85)) ([ae0034a](https://github.com/AraneaDev/kanon/commit/ae0034adb28c1c2c077766f4762f0a266bfb35aa))
+
+
+### Fixes
+
+* load again on Claude Code versions that keep modules apart ([ae0034a](https://github.com/AraneaDev/kanon/commit/ae0034adb28c1c2c077766f4762f0a266bfb35aa))
+
 ## [1.1.0](https://github.com/AraneaDev/kanon/compare/v1.0.0...v1.1.0) (2026-12-24)
 
 
