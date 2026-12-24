@@ -283,8 +283,6 @@ test('a symlinked subdirectory is not followed by the ordinary walk either', () 
   expect(subdirCandidates(repo)).toEqual([])
 })
 
-// Observed with `claude -p` on 2026-10-24: a directory holding both files
-// loaded CLAUDE.md alone, and one holding only AGENTS.md loaded AGENTS.md.
 test('AGENTS.md is predicted in a directory with no CLAUDE.md', () => {
   const dir = tmp('kanon-d-agents-')
   const repo = join(dir, 'repo')
@@ -330,4 +328,49 @@ test('rules in every folder on the chain are predicted, above the root too', () 
   }
   const got = discover(join(repo, 'pkg'), join(dir, 'home', '.claude')).candidates
   for (const r of rules) expect(got.find((c) => c.path === join(r, 'r.md'))?.label).toBe('launch')
+})
+
+/** A checkout under a parent folder, with only the named files in it. Checked live on 2026-12-24. */
+function chain(files: string[], settings?: unknown) {
+  const dir = tmp('kanon-d-agents-chain-')
+  const repo = join(dir, 'repo')
+  const home = join(dir, 'home', '.claude')
+  for (const d of [join(repo, '.git'), join(repo, 'pkg'), home]) mkdirSync(d, { recursive: true })
+  for (const f of files) writeFileSync(join(dir, f), 'Text.\n')
+  if (settings !== undefined) writeFileSync(join(home, 'settings.json'), typeof settings === 'string' ? settings : JSON.stringify(settings))
+  const got = discover(join(repo, 'pkg'), home).candidates.map((c) => c.path)
+  return files.filter((f) => got.includes(join(dir, f)))
+}
+const mode = (value: string) => ({ pluginConfigs: { 'cc-plugin-agents-md@builtin': { options: { instructionFiles: value } } } })
+
+test('a CLAUDE.md anywhere on the chain keeps every AGENTS.md out', () => {
+  expect(chain(['repo/CLAUDE.md', 'repo/pkg/AGENTS.md'])).toEqual(['repo/CLAUDE.md'])
+  expect(chain(['CLAUDE.md', 'repo/pkg/AGENTS.md'])).toEqual(['CLAUDE.md'])
+})
+
+test('a CLAUDE.local.md keeps AGENTS.md out as well', () => {
+  expect(chain(['repo/CLAUDE.local.md', 'repo/AGENTS.md'])).toEqual(['repo/CLAUDE.local.md'])
+})
+
+test('with no CLAUDE file on the chain every AGENTS.md on it loads', () => {
+  const all = ['AGENTS.md', 'repo/AGENTS.md', 'repo/pkg/AGENTS.md']
+  expect(chain(all)).toEqual(all)
+})
+
+test('the user\'s own CLAUDE.md does not keep AGENTS.md out', () => {
+  const both = ['home/.claude/CLAUDE.md', 'repo/AGENTS.md']
+  expect(chain(both)).toEqual(both)
+})
+
+test('the project instructions setting decides which files are read', () => {
+  const both = ['repo/CLAUDE.md', 'repo/AGENTS.md']
+  expect(chain(both, mode('claude-md-and-agents-md'))).toEqual(both)
+  expect(chain(['repo/AGENTS.md'], mode('claude-md'))).toEqual([])
+  expect(chain(['home/.claude/CLAUDE.md', ...both], mode('managed-only'))).toEqual([])
+})
+
+test('an unknown setting or broken settings file leaves the default', () => {
+  const both = ['repo/CLAUDE.md', 'repo/AGENTS.md']
+  expect(chain(both, mode('something-new'))).toEqual(['repo/CLAUDE.md'])
+  expect(chain(both, '{ broken')).toEqual(['repo/CLAUDE.md'])
 })

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { isLinkedWorktree, managedPath } from '../origin'
 import type { Candidate } from '../types'
+import type { InstructionFiles } from './settings'
 
 const PROJECT_FILES = ['CLAUDE.md', 'CLAUDE.local.md']
 
@@ -35,7 +36,12 @@ export function ancestorChain(cwd: string, root?: string): string[] {
  * and every directory on the ancestor chain. Ordered as Claude Code loads
  * them, broadest first.
  */
-export function walkCandidates(cwd: string, homeConfig: string, root?: string): Candidate[] {
+export function walkCandidates(
+  cwd: string,
+  homeConfig: string,
+  root?: string,
+  mode: InstructionFiles = 'claude-md-or-agents-md',
+): Candidate[] {
   const out: Candidate[] = []
   const seen = new Set<string>()
 
@@ -47,21 +53,26 @@ export function walkCandidates(cwd: string, homeConfig: string, root?: string): 
   }
 
   push(managedPath(), 'managed-policy')
+  // Whether rules stay out as well under `managed-only` has not been observed.
+  // They are left predicted by `discover()`, and this walk drops only its own.
+  if (mode === 'managed-only') return out
   push(join(homeConfig, 'CLAUDE.md'), 'user-scope')
 
-  for (const d of ancestorChain(cwd, root)) {
-    for (const name of PROJECT_FILES) push(join(d, name), 'ancestor-walk')
-    push(join(d, '.claude', 'CLAUDE.md'), 'ancestor-walk')
-    // AGENTS.md is a fallback, not a peer. Observed with `claude -p` on
-    // 2026-10-24: a directory holding both files loaded CLAUDE.md alone, and
-    // one holding only AGENTS.md loaded AGENTS.md as `Project`. Predicting it
-    // beside a CLAUDE.md would report it missing in every clean session.
-    // Only the bare `CLAUDE.md` case was observed, so a `.claude/CLAUDE.md`
-    // is treated as suppressing it too: an unpredicted load costs a note in
-    // modelDisagrees, a wrong prediction costs a false missing.
-    if (!existsSync(join(d, 'CLAUDE.md')) && !existsSync(join(d, '.claude', 'CLAUDE.md'))) {
-      push(join(d, 'AGENTS.md'), 'ancestor-walk')
-    }
+  const chain = ancestorChain(cwd, root)
+  const own = (d: string): string[] => [...PROJECT_FILES.map((name) => join(d, name)), join(d, '.claude', 'CLAUDE.md')]
+
+  // AGENTS.md is a fallback for the whole chain, not per folder. Checked live
+  // on 2026-12-24 (2.1.358): a CLAUDE.md in the root kept `pkg/AGENTS.md` out,
+  // a CLAUDE.local.md did the same, and with neither anywhere every AGENTS.md
+  // on the chain loaded. The user's own ~/.claude/CLAUDE.md does not count,
+  // though the chain passes it for any project under the home directory.
+  const user = resolve(homeConfig, 'CLAUDE.md')
+  const claimed = chain.some((d) => own(d).some((p) => resolve(p) !== user && existsSync(p)))
+  const agents = mode === 'claude-md-and-agents-md' || (mode === 'claude-md-or-agents-md' && !claimed)
+
+  for (const d of chain) {
+    for (const p of own(d)) push(p, 'ancestor-walk')
+    if (agents) push(join(d, 'AGENTS.md'), 'ancestor-walk')
   }
 
   return out

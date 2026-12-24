@@ -5,6 +5,7 @@ import { DEPENDENCY_SEGMENTS, type Candidate, type SkipReason, type Skipped } fr
 import { loadExcludes } from './excludes'
 import { resolveImports } from './imports'
 import { ruleCandidates } from './rules'
+import { instructionFiles } from './settings'
 import { ancestorChain, walkCandidates } from './walk'
 
 export { loadExcludes }
@@ -100,7 +101,7 @@ export function discover(
     if (!skippedByPath.has(path)) skippedByPath.set(path, importer ? { path, reason, importer } : { path, reason })
   }
 
-  const base = walkCandidates(cwd, homeConfig, root)
+  const base = walkCandidates(cwd, homeConfig, root, instructionFiles(root, homeConfig))
   const rules = ruleCandidates([join(homeConfig, 'rules'), ...ancestorChain(cwd, root).map((d) => join(d, '.claude', 'rules'))], onSkip)
   const subs = subdirCandidates(cwd)
 

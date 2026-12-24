@@ -74,6 +74,8 @@ of the same one.
   key makes a file `path-scoped` rather than `launch`.
 - `src/discover/imports.ts` — the `@path` graph, breadth-first, four hops.
 - `src/discover/excludes.ts` — `claudeMdExcludes` merged across the settings layers.
+- `src/discover/settings.ts` — the settings layers, managed ones included, and what they decide about
+  which instruction files load.
 - `src/discover/index.ts` — merges the four sources. Excluded candidates are *relabelled*, never
   dropped, so the report can explain their absence.
 - `src/origin.ts` — one origin per file, first match wins: `managed`, `user`, `foreign`, `local`,
@@ -239,6 +241,8 @@ of the same one.
 - **The git root bounds a linked worktree, not a normal checkout.** Claude Code loads instruction
   files and rules from every folder above cwd, so `ancestorChain()` climbs past the root and
   `isOwnAncestorFile()` vouches for what it finds there. A file another user owns stays FOREIGN.
+- **AGENTS.md is a fallback for the whole chain.** One CLAUDE.md or CLAUDE.local.md on it, the user's
+  own aside, keeps every AGENTS.md out, unless the project instructions setting says otherwise.
 - **An acknowledgement lasts until the item or a file it names changes** (`namedDigests`).
 - **Warn once per item per compaction epoch.** The epoch counts `compact` starts over the whole
   session log, not the current run, which restarts at each compact.
