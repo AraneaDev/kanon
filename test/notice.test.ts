@@ -84,3 +84,10 @@ test('an empty flagged list leaves foreign-only output unchanged', () => {
   const files = [file('/repo/node_modules/a/CLAUDE.md', 'foreign', 'nested_traversal')]
   expect(notice({ root: '/repo', files, flagged: [], cli: '/k/cli.ts' })).toBe(notice({ root: '/repo', files }))
 })
+
+test('a foreign file only a subagent loaded says so, on its own row', () => {
+  const files = [file('/repo/vendor/a/CLAUDE.md', 'foreign', 'nested_traversal'), file('/repo/vendor/b/CLAUDE.md', 'foreign', 'nested_traversal')]
+  const out = notice({ root: '/repo', files, subagentPaths: new Set(['/repo/vendor/a/CLAUDE.md']) })
+  expect(out).toMatch(/vendor\/a\/CLAUDE\.md.*loaded by a subagent/)
+  expect(out).not.toMatch(/vendor\/b\/CLAUDE\.md.*subagent/)
+})

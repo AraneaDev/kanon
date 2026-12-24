@@ -258,3 +258,10 @@ test('a subagent compaction is not a session compaction', () => {
 test('the session transcript is never taken from a subagent start', () => {
   expect(transcriptOf(normalise([mainStart, agentStart]))).toBe('/t/main.jsonl')
 })
+
+test('a load a subagent triggered carries its agent id, and the session\'s own carries none', () => {
+  const theirs = row('InstructionsLoaded', { file_path: '/r/.claude/rules/a.md', load_reason: 'path_glob_match', agent_id: 'a1' })
+  const [mine, agents] = normalise([mainLoad, theirs])
+  expect(mine).not.toHaveProperty('agentId')
+  expect(agents).toMatchObject({ ev: 'loaded', agentId: 'a1' })
+})

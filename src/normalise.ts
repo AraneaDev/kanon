@@ -120,7 +120,8 @@ export function normalise(lines: string[]): Event[] {
       }
       const reason = typeof raw.load_reason === 'string' ? raw.load_reason : 'unknown'
       const memoryType = typeof raw.memory_type === 'string' ? raw.memory_type : null
-      out.push({ t, ev: 'loaded', path, reason, memoryType })
+      const agentId = agentIdOf(raw)
+      out.push({ t, ev: 'loaded', path, reason, memoryType, ...(agentId === null ? {} : { agentId }) })
       continue
     }
 

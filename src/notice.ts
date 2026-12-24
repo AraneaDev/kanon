@@ -27,6 +27,8 @@ export interface NoticeInput {
    * not cover, not acknowledged, not yet warned this epoch. Absent means none.
    */
   flagged?: Steered[]
+  /** Those of `files` that only a subagent loaded. */
+  subagentPaths?: Set<string>
   /** The CLI path warning() prints in its ack command. */
   cli?: string
 }
@@ -54,7 +56,7 @@ export function notice(input: NoticeInput, excerpt: Excerpt = () => null): strin
   ]
 
   for (const f of files) {
-    out.push(`  ${'FOREIGN'.padEnd(TAG_WIDTH)}${short(f.path, root)}${f.gitTracked === false ? '   (untracked)' : ''}`)
+    out.push(`  ${'FOREIGN'.padEnd(TAG_WIDTH)}${short(f.path, root)}${f.gitTracked === false ? '   (untracked)' : ''}${input.subagentPaths?.has(f.path) ? '   (loaded by a subagent)' : ''}`)
     const quote = excerpt(f.path)
     if (quote) out.push(`${' '.repeat(2 + TAG_WIDTH)}"${quote}"`)
   }

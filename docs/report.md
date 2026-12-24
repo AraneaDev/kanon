@@ -79,6 +79,9 @@ the session log, the transcript and the memories, and prints it. The only edit i
 on the first line, which names wherever the fixtures were planted. Piped into a file or a pipe it
 is exactly these bytes; on a terminal it arrives coloured, as in the screenshot above.
 
+SUBAGENTS ONLY appears when a subagent loaded a file the session itself did not. Those files steered
+the subagent, not you, so they stay out of LOADED and out of the drift baseline.
+
 Between LOADED and DRIFT sits everything else that steered the session, each section left out when
 it is empty. `STALE` lists every rule or memory with a verdict: `gone` when a path it names no
 longer exists, `may-be-stale` (printed as `may-stale` to fit the column) when a function, flag or

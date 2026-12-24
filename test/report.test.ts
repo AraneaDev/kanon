@@ -493,3 +493,25 @@ test('a symlinked user CLAUDE.md named only by the transcript is admitted as use
   expect(r.loaded.map((l) => l.origin)).toEqual(['user'])
   expect(r.modelDisagrees).toEqual([])
 })
+
+/** A subagent's loads govern the subagent, so the session's own sections must not claim them. */
+const byMain = (path: string): Event => ({ t: '', ev: 'loaded', path, reason: 'session_start', memoryType: null })
+const bySubagent = (path: string): Event => ({ t: '', ev: 'loaded', path, reason: 'nested_traversal', memoryType: null, agentId: 'a1' })
+
+test('a file only a subagent loaded is listed apart, with its origin', () => {
+  const r = buildReport([byMain('/repo/CLAUDE.md'), bySubagent('/repo/vendor/p/CLAUDE.md'), bySubagent('/repo/odd/CLAUDE.md')], [{ path: '/repo/CLAUDE.md', label: 'launch', rule: 'x' }], ROOT, HOME, new Map())
+  expect(r.loaded.map((l) => l.path)).toEqual(['/repo/CLAUDE.md'])
+  expect(r.subagentLoads.map((l) => [l.path, l.origin])).toEqual([['/repo/vendor/p/CLAUDE.md', 'foreign'], ['/repo/odd/CLAUDE.md', 'project']])
+  expect(r.modelDisagrees).toEqual([])
+})
+
+test('a launch file only a subagent loaded is still missing from the session', () => {
+  const r = buildReport([bySubagent('/repo/CLAUDE.md')], [{ path: '/repo/CLAUDE.md', label: 'launch', rule: 'x' }], ROOT, HOME, new Map())
+  expect(r.missing.map((c) => c.path)).toEqual(['/repo/CLAUDE.md'])
+})
+
+test('a file both the session and a subagent loaded is listed once, as the session\'s', () => {
+  const r = buildReport([bySubagent('/repo/CLAUDE.md'), byMain('/repo/CLAUDE.md')], [], ROOT, HOME, new Map())
+  expect(r.loaded.map((l) => l.path)).toEqual(['/repo/CLAUDE.md'])
+  expect(r.subagentLoads).toEqual([])
+})

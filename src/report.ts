@@ -99,7 +99,7 @@ export function buildReport(
   // FOREIGN and questioned the model besides.
   const given = new Map<string, string>()
   for (const e of events) {
-    if (e.ev !== 'loaded') continue
+    if (e.ev !== 'loaded' || e.agentId !== undefined) continue
     // Resolved through realpath so the report names the file's real location
     // and `render` can express it relative to the root, which is itself real.
     // Without this a session reached through a symlink prints every path in
@@ -191,6 +191,25 @@ export function buildReport(
     })
   }
 
+  // What only a subagent loaded, classified the same way. It is left out of
+  // everything above: it says nothing about what governs the session, nor
+  // about how well the session's loads were predicted.
+  const subagentLoads: Classified[] = []
+  for (const e of events) {
+    if (e.ev !== 'loaded' || e.agentId === undefined) continue
+    const spelled = resolve(root, e.path)
+    const p = realPath(spelled)
+    if (firstReason.has(p) || subagentLoads.some((l) => l.path === p)) continue
+    const origin = classify(spelled, root, homeConfig)
+    subagentLoads.push({
+      path: p,
+      origin,
+      reason: e.reason,
+      viaImport: importedBy.get(p) ?? null,
+      ...(origin === 'foreign' ? gitFlags(p, root) : { gitIgnored: null, gitTracked: null }),
+    })
+  }
+
   // Both spellings: a candidate is predicted unresolved, a load is stored real.
   const seen = new Set([...loadedOrder, ...given.values()])
   // Only a launch candidate that never loaded is a fault worth calling
@@ -211,7 +230,7 @@ export function buildReport(
 
   // What else steered the session is filled in by cli.ts, which holds the
   // transcript and the steering cache; this function stays about loads.
-  return { root, ruleset: RULESET, loaded, missing, quiet, config, modelDisagrees, originDisagrees, skipped, drift, autoMemory, steered: [], injections: [], skills: [], compactions: [], inventory: EMPTY_INVENTORIED }
+  return { root, ruleset: RULESET, loaded, subagentLoads, missing, quiet, config, modelDisagrees, originDisagrees, skipped, drift, autoMemory, steered: [], injections: [], skills: [], compactions: [], inventory: EMPTY_INVENTORIED }
 }
 
 /** Claude Code's own word for a MEMORY.md load. */

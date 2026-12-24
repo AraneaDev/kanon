@@ -846,7 +846,9 @@ function freshFlagged(lines: string[], root: string, warned: string[]): Steered[
   const cache = readSteering(kanonHome(), root) ?? []
   const flagged: Steered[] = []
   for (const e of normalise(lines)) {
-    if (e.ev !== 'loaded' || BRIEFED_REASONS.has(e.reason)) continue
+    // A subagent's load does not govern the session, so its gone names are
+    // not the session's to raise. freshForeign() keeps those on purpose.
+    if (e.ev !== 'loaded' || e.agentId !== undefined || BRIEFED_REASONS.has(e.reason)) continue
     const path = realPath(resolve(root, e.path))
     const item = cache.find((s) => s.path === path)
     if (!item || item.verdict === null || item.acknowledged) continue
@@ -854,6 +856,16 @@ function freshFlagged(lines: string[], root: string, warned: string[]): Steered[
     flagged.push(item)
   }
   return flagged
+}
+
+/** The paths among `lines` that a subagent loaded and the session itself did not. */
+function subagentOnly(lines: string[], root: string): Set<string> {
+  const theirs = new Set<string>()
+  const own = new Set<string>()
+  for (const e of normalise(lines)) {
+    if (e.ev === 'loaded') (e.agentId === undefined ? own : theirs).add(realPath(resolve(root, e.path)))
+  }
+  return new Set([...theirs].filter((p) => !own.has(p)))
 }
 
 function runNotice(session: string | undefined, cwd: string): void {
@@ -894,7 +906,7 @@ function runNotice(session: string | undefined, cwd: string): void {
   const warnedPaths = warned.epoch === now ? warned.paths : []
   const flagged = freshFlagged(slice, root, warnedPaths)
 
-  const text = notice({ root, files: fresh, flagged, cli: CLI }, firstDirective)
+  const text = notice({ root, files: fresh, flagged, subagentPaths: subagentOnly(lines, root), cli: CLI }, firstDirective)
   // Printed BEFORE the watermark advances. A crash between the two repeats
   // an alarm on the next turn; the reverse order would lose one, and for
   // an alarm a duplicate is the safe failure and silence is not.
