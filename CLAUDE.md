@@ -230,6 +230,9 @@ of the same one.
 - **A subagent's `SessionStart` is not the session's.** A subagent that compacts fires one into the
   session's log, told apart only by `agent_id`. It never bounds a run, counts as a compaction, or
   names the transcript, and its brief is predicted and goes to Claude alone.
+- **A subagent's load is not the session's.** It goes to `subagentLoads` and the SUBAGENTS ONLY
+  section, never to `loaded`, the missing check, `modelDisagrees` or the snapshot. A foreign one still
+  raises the mid-session notice, marked as a subagent's.
 - **An acknowledgement lasts until the item or a file it names changes** (`namedDigests`).
 - **Warn once per item per compaction epoch.** The epoch counts `compact` starts over the whole
   session log, not the current run, which restarts at each compact.

@@ -223,6 +223,12 @@ export function render(report: Report, paint: Paint = PLAIN): string {
   if (report.loaded.length === 0) out.push(`  ${paint.note('nothing recorded')}`)
   for (const c of report.loaded) out.push(loadedLine(c, root, paint))
 
+  if (report.subagentLoads.length > 0) {
+    out.push('')
+    out.push(paint.heading('SUBAGENTS ONLY'))
+    for (const c of report.subagentLoads) out.push(loadedLine(c, root, paint))
+  }
+
   out.push(...steeringSections(report, paint))
 
   // After LOADED and what else steered the session, because it annotates

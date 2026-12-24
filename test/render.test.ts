@@ -16,7 +16,7 @@ function base(): Report {
     quiet: [],
     config: [],
     modelDisagrees: [],
-    originDisagrees: [],
+    originDisagrees: [], subagentLoads: [],
     autoMemory: [],
     skipped: [],
     drift: null,
@@ -131,7 +131,7 @@ test('reproduces the worked example from the design doc column-for-column', () =
       { path: '/root/Knossos-MCP/CLAUDE.md', origin: 'project', reason: 'session_start', viaImport: null, gitIgnored: null, gitTracked: null },
       { path: '/root/Knossos-MCP/vendor/phpstan/phpstan/CLAUDE.md', origin: 'foreign', reason: 'nested_traversal', viaImport: null, gitIgnored: false, gitTracked: false },
     ],
-    originDisagrees: [],
+    originDisagrees: [], subagentLoads: [],
     autoMemory: [],
     missing: [{ path: '/root/Knossos-MCP/.claude/rules/testing.md', label: 'launch', rule: 'rules-dir' }],
     quiet: [
@@ -529,4 +529,13 @@ test('an agent memory path reaches the report without control characters', () =>
   const out = render(r)
   expect(out).not.toContain('\x1b')
   expect(out).toContain('/elsewhere/[31mx.md  agent rev, user')
+})
+
+test('files only a subagent loaded get their own section, and none means no heading', () => {
+  const r = base()
+  expect(render(r)).not.toContain('SUBAGENTS ONLY')
+  r.subagentLoads = [{ path: '/repo/vendor/p/CLAUDE.md', origin: 'foreign', reason: 'nested_traversal', viaImport: null, gitIgnored: false, gitTracked: false }]
+  const after = render(r).split('SUBAGENTS ONLY')[1]
+  expect(after).toContain('FOREIGN')
+  expect(after).toContain('vendor/p/CLAUDE.md')
 })

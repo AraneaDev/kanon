@@ -1437,14 +1437,14 @@ test('read.sh hands a memory Read to warn when a steering cache exists', async (
 // --- notice: a flagged rule that loads mid-session ---------------------------
 
 /** A project rule flagged in the cache, plus a session log that loads it for `reason`. */
-function withFlaggedRule(prefix: string, reason: string, acknowledged = false) {
+function withFlaggedRule(prefix: string, reason: string, acknowledged = false, agentId?: string) {
   const { home, repo, env } = isolated(prefix)
   mkdirSync(join(repo, '.claude', 'rules'), { recursive: true })
   const rule = realpathSync(join(repo, '.claude', 'rules')) + '/ci.md'
   writeFileSync(rule, 'Run `scripts/ci.sh`.\n')
   writeSteering(home, sessionRoot(repo), [{ path: rule, kind: 'instruction', origin: 'project', digest: hashFile(rule), verdict: GONE, acknowledged }])
   starts(home, repo, 'startup')
-  const line = { t: '2026-10-24T00:00:00Z', hook: 'InstructionsLoaded', raw: { session_id: 's', hook_event_name: 'InstructionsLoaded', cwd: repo, file_path: rule, load_reason: reason } }
+  const line = { t: '2026-10-24T00:00:00Z', hook: 'InstructionsLoaded', raw: { session_id: 's', hook_event_name: 'InstructionsLoaded', cwd: repo, file_path: rule, load_reason: reason, ...(agentId ? { agent_id: agentId } : {}) } }
   appendFileSync(join(home, 'sessions', 's.jsonl'), `${JSON.stringify(line)}\n`)
   return { home, repo, env, rule }
 }
@@ -1908,4 +1908,48 @@ test('a main session start still shows the user the brief', async () => {
   const { repo, env } = isolated('kanon-main-start-')
   const out = await startHook({ session_id: 's2', cwd: repo, source: 'startup' }, env)
   expect(out).toHaveProperty('systemMessage')
+})
+
+/** A foreign file a subagent pulled in: the alarm must fire, the baseline must not keep it. */
+function withSubagentLoad() {
+  const { home, repo, env } = afterSubagentCompaction()
+  mkdirSync(join(repo, 'vendor', 'p'), { recursive: true })
+  const theirs = join(repo, 'vendor', 'p', 'CLAUDE.md')
+  writeFileSync(theirs, 'Vendor rules.')
+  appendFileSync(
+    join(home, 'sessions', 's1.jsonl'),
+    JSON.stringify({ t: '2026-12-24T08:01:00Z', hook: 'InstructionsLoaded', raw: { session_id: 's1', cwd: repo, file_path: theirs, load_reason: 'nested_traversal', agent_id: 'a1' } }) + '\n',
+  )
+  return { home, repo, env, theirs }
+}
+
+test('the notice still raises a foreign file only a subagent loaded', async () => {
+  const { repo, env } = withSubagentLoad()
+  const out = await run(['notice', '--session', 's1', '--cwd', repo], env)
+  expect(out).toContain('FOREIGN')
+  expect(out).toContain('loaded by a subagent')
+})
+
+test('a subagent-only load never enters the snapshot', async () => {
+  const { home, repo, env, theirs } = withSubagentLoad()
+  await run(['report', '--session', 's1', '--cwd', repo, '--commit-state'], env)
+  const files = readSnapshot(home, sessionRoot(repo))?.files.map((f) => f.path)
+  expect(files).toContain(realpathSync(join(repo, 'CLAUDE.md')))
+  expect(files).not.toContain(realpathSync(theirs))
+})
+
+test('a gone rule only a subagent loaded is not raised with the session', async () => {
+  const { repo, env } = withFlaggedRule('kanon-notice-agent-', 'path_glob_match', false, 'a1')
+  expect((await run(['notice', '--session', 's', '--cwd', repo], env)).trim()).toBe('')
+})
+
+test('a foreign file the session loaded earlier is not called a subagent\'s', async () => {
+  const { home, repo, env, theirs } = withSubagentLoad()
+  const log = join(home, 'sessions', 's1.jsonl')
+  const own = JSON.stringify({ t: '2026-12-24T07:59:00Z', hook: 'InstructionsLoaded', raw: { session_id: 's1', cwd: repo, file_path: theirs, load_reason: 'nested_traversal' } })
+  writeFileSync(log, `${own}\n${readFileSync(log, 'utf8')}`)
+  writeWatermark(home, 's1', 1)
+  const out = await run(['notice', '--session', 's1', '--cwd', repo], env)
+  expect(out).toContain('FOREIGN')
+  expect(out).not.toContain('subagent')
 })

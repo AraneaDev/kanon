@@ -12,7 +12,7 @@ function base(): Report {
     quiet: [],
     config: [],
     modelDisagrees: [],
-    originDisagrees: [],
+    originDisagrees: [], subagentLoads: [],
     autoMemory: [],
     skipped: [],
     drift: null,

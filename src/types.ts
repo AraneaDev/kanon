@@ -26,6 +26,8 @@ export interface LoadEvent {
   path: string
   reason: string
   memoryType: string | null
+  /** The subagent whose file access loaded it; absent for the session's own loads. */
+  agentId?: string
 }
 export interface ConfigEvent { t: string; ev: 'config'; source: string; path: string | null }
 export interface UnparsedEvent { t: string; ev: 'unparsed'; raw: string }
@@ -80,6 +82,11 @@ export interface Report {
   root: string
   ruleset: string
   loaded: Classified[]
+  /**
+   * Files only a subagent loaded. They governed that subagent and never the
+   * session, so they are no part of `loaded`, the model check or the snapshot.
+   */
+  subagentLoads: Classified[]
   missing: Candidate[]
   quiet: Candidate[]
   config: ConfigEvent[]
