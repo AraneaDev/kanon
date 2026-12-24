@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.1.0](https://github.com/AraneaDev/kanon/compare/v1.0.0...v1.1.0) (2026-12-24)
+
+
+### Features
+
+* draw the start message as a card ([c6c4846](https://github.com/AraneaDev/kanon/commit/c6c4846a0bb9117b9b8d5d7cb7c7654ff10c9630))
+* show a short start message instead of Claude's brief ([d287b79](https://github.com/AraneaDev/kanon/commit/d287b7909c41360b96a4b084f25d94af48cca6f5))
+
+
+### Fixes
+
+* expect AGENTS.md only where Claude Code loads it ([32ead94](https://github.com/AraneaDev/kanon/commit/32ead943e7c9a18a7d9c7730e7a3f83bcb00eed9))
+* honour managed excludes, managed text and a custom memory folder ([20a3893](https://github.com/AraneaDev/kanon/commit/20a38930d204dc3e0169833611538a50f8a61336))
+* keep a session's findings when a subagent, a late claim or an import gets in the way ([b0ce7a2](https://github.com/AraneaDev/kanon/commit/b0ce7a21bbe309c88019fee09d94f155f76bbba9))
+* keep a subagent compaction from cutting off the session's report ([49f97d7](https://github.com/AraneaDev/kanon/commit/49f97d7c9e19a4512713fca650e7b9f3082e11d7))
+* report files only a subagent loaded in their own section ([ed3c48e](https://github.com/AraneaDev/kanon/commit/ed3c48ee40fd5534385ef8d159d25f1c4a12dcba))
+* stop calling a parent folder's own CLAUDE.md foreign ([5de4a4e](https://github.com/AraneaDev/kanon/commit/5de4a4e473160a8cfbfbbe4c5fa93ca583fd15ca))
+
 ## [1.0.0](https://github.com/AraneaDev/kanon/compare/v0.0.28...v1.0.0) (2026-12-15)
 
 
