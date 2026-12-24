@@ -598,12 +598,14 @@ def shot_pane():
     model.write_bytes(run_cli(["model", "--json", "--session", "demo", "--cwd", str(repo)], home, claude, False))
     gone = next(i["real"] for i in json.loads(model.read_text())["memory"]
                 if (i["verdict"] or {}).get("level") == "gone")
-    pane_svg(model, ASSETS / "pane.svg", "--columns", "96", "--rows", "29", "--chat", str(card))
+    # As tall as a pane in a large window, where the layout has its room.
+    pane_svg(model, ASSETS / "pane.svg", "--columns", "100", "--rows", "44", "--chat", str(card))
+    pane_svg(model, ASSETS / "pane-light.svg", "--columns", "100", "--rows", "44", "--chat", str(card), "--theme", "light")
     pane_svg(model, ASSETS / "start.svg", "--start", str(card))
     # The detail shows the memory's text under its details, as the pane reads it: from `kanon show`.
     shown = home / "show.json"
     shown.write_bytes(run_cli(["show", "--cwd", str(repo), "--path", gone], home, claude, False))
-    pane_svg(model, ASSETS / "pane-detail.svg", "--columns", "96", "--rows", "12", "--detail", gone, "--content", str(shown))
+    pane_svg(model, ASSETS / "pane-detail.svg", "--columns", "96", "--rows", "32", "--detail", gone, "--content", str(shown))
 
 
 SHOTS = {"report": shot_report, "brief": shot_brief, "admits": shot_admits, "audit": shot_audit, "pane": shot_pane}

@@ -46,7 +46,7 @@ keyboard back to the prompt, and a `b` typed then goes into your message instead
 keyboard back.
 
 <p align="center">
-  <img src="./media/pane-detail.svg" alt="The Kanon pane with one memory opened in place: release-flow.md, marked gone. It shows the path, the origin user, the reason not observed, the evidence that it names scripts/release.sh which no longer exists, and the state not acknowledged. Under a rule follows the memory's text, one line telling Claude to cut a release with scripts/release.sh. The footer offers a: acknowledge and b: back" width="640">
+  <img src="./media/pane-detail.svg" alt="The Kanon pane with one memory opened in place: release-flow.md, marked gone. It shows the path, the origin user, the reason not observed, the evidence that it names scripts/release.sh which no longer exists, and the state not acknowledged. Under it, headed Contents, follows the memory's text, one line telling Claude to cut a release with scripts/release.sh. The footer offers a: acknowledge and b: back" width="640">
 </p>
 
 The pane runs `kanon model --json` and lays out what comes back, so it never re-implements Kanon.

@@ -23,7 +23,10 @@
 
 Kanon shows which instructions Claude Code loaded for a session, where they came from and what changed on disk. Check a surprising rule against the file that supplied it.
 
-![A session with its instruction files and memory checks](docs/media/pane.svg)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/media/pane-light.svg">
+  <img src="docs/media/pane.svg" alt="A session with its instruction files and memory checks">
+</picture>
 
 ## Install
 

@@ -14,8 +14,9 @@
  * exchange is synthetic and says so here: no session produced it. The prompt
  * box and the mode line sit under both, as in the terminal.
  *
- * The colours are the UI kit's dark set (hooks/kit), the ones the pane has in
- * Claude Code's dark theme, because an SVG cannot follow a terminal's theme.
+ * The colours are the UI kit's (hooks/kit), the ones the pane has in Claude
+ * Code's dark theme, or its light one with `--theme light`: an SVG cannot
+ * follow a terminal's theme, so each has its own image.
  * One `<text>` per line, its runs as `<tspan>`s, so the columns stay true.
  *
  * With `--detail`, one item is opened in place, as a press on its name opens
@@ -24,6 +25,7 @@
  *
  * Usage: bun tools/screenshots/pane-svg.ts <model.json> <out.svg>
  *          [--columns 96] [--rows 34] [--chat brief.txt] [--detail <real>] [--content show.json]
+ *          [--theme light]
  */
 import { layout, type Content, type Row, type Segment, type View } from '../../hooks/lib/layout'
 import { cells } from '../../hooks/lib/text'
@@ -31,9 +33,13 @@ import { paint as painted } from '../../hooks/kit/paint'
 import { asCard, startRows } from '../../hooks/lib/start'
 import type { PaneModel } from '../../src/model'
 
-const GROUND = '#10151d'
-const BODY = '#b8c0cb'
-const FRAME = '#3a4553'
+const THEME = process.argv[process.argv.indexOf('--theme') + 1] === 'light' ? 'light' : 'dark'
+const { ground: GROUND, body: BODY, frame: FRAME } = {
+  dark: { ground: '#10151d', body: '#b8c0cb', frame: '#3a4553' },
+  light: { ground: '#ffffff', body: '#3b4450', frame: '#c5ccd4' },
+}[THEME]
+/** The coloured edge of a block, a quarter of a cell wide: drawn as a rectangle, since fonts leave gaps between the rows. */
+const EDGE = '▎'
 
 const FONT_SIZE = 13
 const LINE_HEIGHT = 19
@@ -130,7 +136,7 @@ const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(
 
 /** One run's colour and weight as SVG attributes, in the colours hooks/mod/draw.tsx gives a Text. */
 function paint(s: Segment): string {
-  return [`fill="${s.tone === undefined ? BODY : (painted(s, 'dark').color ?? BODY)}"`, s.bold === true ? 'font-weight="bold"' : ''].filter(Boolean).join(' ')
+  return [`fill="${s.tone === undefined ? BODY : (painted(s, THEME).color ?? BODY)}"`, s.bold === true ? 'font-weight="bold"' : ''].filter(Boolean).join(' ')
 }
 
 const chatCols = withChat ? CHAT + GAP : 0
@@ -146,11 +152,12 @@ const text = (line: Line, row: number, col: number) => {
   let at = col
   for (const s of line.runs) {
     const w = cells(s.text)
-    const fill = painted(s, 'dark').backgroundColor
+    const fill = painted(s, THEME).backgroundColor
     if (fill !== undefined) drawn.push(`  <rect x="${x(at)}" y="${y(row) - LINE_HEIGHT + 6}" width="${w * CHAR_WIDTH}" height="${LINE_HEIGHT}" fill="${fill}"/>`)
+    if (s.text === EDGE) drawn.push(`  <rect x="${x(at)}" y="${y(row) - LINE_HEIGHT + 6}" width="${CHAR_WIDTH / 4}" height="${LINE_HEIGHT}" fill="${painted(s, THEME).color ?? BODY}"/>`)
     at += w
   }
-  const spans = line.runs.filter((s) => s.text !== '').map((s) => `<tspan ${paint(s)}>${escapeXml(s.text)}</tspan>`).join('')
+  const spans = line.runs.filter((s) => s.text !== '').map((s) => `<tspan ${paint(s)}>${escapeXml(s.text === EDGE ? ' ' : s.text)}</tspan>`).join('')
   if (spans !== '') drawn.push(`  <text x="${x(col)}" y="${y(row)}" xml:space="preserve">${spans}</text>`)
 }
 

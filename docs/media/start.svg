@@ -1,10 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="637" height="196" viewBox="0 0 637 196" font-family="ui-monospace, SFMono-Regular, &#34;SF Mono&#34;, Menlo, Consolas, &#34;DejaVu Sans Mono&#34;, monospace" font-size="13">
-  <rect width="637" height="196" rx="8" fill="#10151d"/>
-  <text x="22" y="55" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#ece5d5" font-weight="bold">KANON</tspan><tspan fill="#b8c0cb">                                              </tspan><tspan fill="#d8a13f">1 item needs a look</tspan></text>
-  <text x="22" y="74" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan></text>
-  <text x="22" y="93" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#d8a13f">● gone      </tspan><tspan fill="#ece5d5">~/.claude/projects/-home-you-project/memo…/release-flow.md</tspan></text>
-  <text x="22" y="112" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">            </tspan><tspan fill="#63707f">names scripts/release.sh, which no longer exists</tspan></text>
-  <text x="22" y="131" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan></text>
-  <text x="22" y="150" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#63707f">4 project   1 user</tspan><tspan fill="#b8c0cb">                                            </tspan><tspan fill="#ece5d5">[ Open ]</tspan></text>
-  <rect x="25.9" y="31.5" width="585" height="133" rx="7" fill="none" stroke="#d8a13f"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="629" height="196" viewBox="0 0 629 196" font-family="ui-monospace, SFMono-Regular, &#34;SF Mono&#34;, Menlo, Consolas, &#34;DejaVu Sans Mono&#34;, monospace" font-size="13">
+  <rect width="629" height="196" rx="8" fill="#10151d"/>
+  <rect x="22" y="23" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="23" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="23" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="23" width="561.6" height="19" fill="#191d26"/>
+  <text x="22" y="36" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                                        </tspan></text>
+  <rect x="22" y="42" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="42" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="42" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="42" width="15.6" height="19" fill="#191d26"/>
+  <rect x="61" y="42" width="15.6" height="19" fill="#191d26"/>
+  <rect x="76.6" y="42" width="39" height="19" fill="#191d26"/>
+  <rect x="115.6" y="42" width="312" height="19" fill="#191d26"/>
+  <rect x="427.59999999999997" y="42" width="163.79999999999998" height="19" fill="#191d26"/>
+  <rect x="591.4" y="42" width="15.6" height="19" fill="#191d26"/>
+  <text x="22" y="55" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">規</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6" font-weight="bold">kanon</tspan><tspan fill="#b8c0cb">                                        </tspan><tspan fill="#e5c07b">▲ 1 item needs a look</tspan><tspan fill="#b8c0cb">  </tspan></text>
+  <rect x="22" y="61" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="61" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="61" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="61" width="561.6" height="19" fill="#191d26"/>
+  <text x="22" y="74" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                                        </tspan></text>
+  <rect x="22" y="80" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="80" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="80" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="80" width="85.8" height="19" fill="#191d26"/>
+  <rect x="131.2" y="80" width="343.2" height="19" fill="#191d26"/>
+  <rect x="474.4" y="80" width="117" height="19" fill="#191d26"/>
+  <rect x="591.4" y="80" width="15.6" height="19" fill="#191d26"/>
+  <text x="22" y="93" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b">▲ gone     </tspan><tspan fill="#8b96a6">~/.claude/projects/-home-you-project/memory/</tspan><tspan fill="#edf3f6">release-flow.md</tspan><tspan fill="#b8c0cb">  </tspan></text>
+  <rect x="22" y="99" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="99" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="99" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="99" width="85.8" height="19" fill="#191d26"/>
+  <rect x="131.2" y="99" width="374.4" height="19" fill="#191d26"/>
+  <rect x="505.59999999999997" y="99" width="101.39999999999999" height="19" fill="#191d26"/>
+  <text x="22" y="112" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">           </tspan><tspan fill="#8b96a6">names scripts/release.sh, which no longer exists</tspan><tspan fill="#b8c0cb">             </tspan></text>
+  <rect x="22" y="118" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="118" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="118" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="118" width="561.6" height="19" fill="#191d26"/>
+  <text x="22" y="131" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                                        </tspan></text>
+  <rect x="22" y="137" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="137" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="137" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="137" width="140.4" height="19" fill="#191d26"/>
+  <rect x="185.79999999999998" y="137" width="304.2" height="19" fill="#191d26"/>
+  <rect x="490" y="137" width="101.39999999999999" height="19" fill="#191d26"/>
+  <rect x="591.4" y="137" width="15.6" height="19" fill="#191d26"/>
+  <text x="22" y="150" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">4 project   1 user</tspan><tspan fill="#b8c0cb">                                       </tspan><tspan fill="#3bff9e">open the pane</tspan><tspan fill="#b8c0cb">  </tspan></text>
+  <rect x="22" y="156" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="156" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="156" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="156" width="561.6" height="19" fill="#191d26"/>
+  <text x="22" y="169" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                                        </tspan></text>
 </svg>
