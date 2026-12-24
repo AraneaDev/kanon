@@ -64,10 +64,12 @@ export const register: Register = on => {
   // A subagent's own start is not the user's: the brief stays silent to them there, and so does this.
   on('classic.SessionStart', async ($, e, next) => {
     const io = portOf($)
-    const claimed = e.agent_id === undefined && (await claimStart(io, e.session_id))
-    const result = await next(e)
-    if (claimed) await showStart(io, e.session_id).catch(() => undefined)
-    return result
+    const claim = e.agent_id === undefined ? await claimStart(io, e.session_id) : 'none'
+    try {
+      return await next(e)
+    } finally {
+      await showStart(io, e.session_id, claim).catch(() => undefined)
+    }
   })
 
   on('ui.render', { plugin: 'kanon', component: 'start' }, ($, e, next) => {

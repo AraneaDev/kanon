@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 
 import { diff, digest, type Drift, type SnapshotEntry } from './drift'
-import { classify, hasDependencySegment } from './origin'
+import { classify, hasDependencySegment, ownImports } from './origin'
 import { realPath } from './paths'
 import {
   CLAIMED_ORIGINS,
@@ -85,6 +85,7 @@ export function buildReport(
   previous: SnapshotEntry[] | null = null,
   transcriptLoads: Array<{ path: string; type: string }> = [],
 ): Report {
+  const own = ownImports(importedBy, root)
   const byPath = new Map(candidates.map((c) => [c.path, c]))
 
   // The same file loaded twice must appear once, keeping the first reason
@@ -177,7 +178,7 @@ export function buildReport(
     }
 
     // classify() realpaths what it is given and checks both spellings.
-    const inferred = classify(given.get(p) ?? p, root, homeConfig)
+    const inferred = classify(given.get(p) ?? p, root, homeConfig, own)
     const origin = reconcile(p, inferred, claimedType.get(p), originDisagrees)
     const isForeign = origin === 'foreign'
     loaded.push({
@@ -200,7 +201,7 @@ export function buildReport(
     const spelled = resolve(root, e.path)
     const p = realPath(spelled)
     if (firstReason.has(p) || subagentLoads.some((l) => l.path === p)) continue
-    const origin = classify(spelled, root, homeConfig)
+    const origin = classify(spelled, root, homeConfig, own)
     subagentLoads.push({
       path: p,
       origin,

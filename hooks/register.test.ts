@@ -80,6 +80,8 @@ function world(
     /** Whether `ui.open` refuses `backgroundColor`, as a Claude Code from before it does. */
     refuseBackground?: boolean
     claim?: Run
+    claimTimesOut?: boolean
+    hooksThrow?: boolean
     take?: Run
     refuseAppend?: boolean
   } = {},
@@ -114,6 +116,7 @@ function world(
   })
   on('classic.SessionStart', () => {
     order.push(`hooks after ${runs.filter(x => x[2] === 'start').map(x => x[3]).join(' ')}`)
+    if (opts.hooksThrow === true) throw new Error('hooks failed')
     return {}
   })
   on('ui.scroll', () => ({}))
@@ -150,6 +153,7 @@ function world(
     const sub = argv[2]
     if (sub === 'report') return { value: opts.report ?? ran('kanon report\n  LOADED  CLAUDE.md\n') }
     if (sub === 'ack') return { value: ran(`kanon: acknowledged ${argv[argv.length - 1]}\n`) }
+    if (sub === 'start' && argv.includes('--claim') && opts.claimTimesOut === true) throw new Error('ETIMEDOUT')
     if (sub === 'start') return { value: argv.includes('--claim') ? (opts.claim ?? ran('')) : (opts.take ?? ran(START_CARD)) }
     if (sub === 'show') return { value: await (opts.show ?? (() => ran(TEXT)))() }
     expect(sub, `a command the mod should not run: ${argv.join(' ')}`).toBe('model')
@@ -746,9 +750,9 @@ test('a subagent start is left alone', async ($, on) => {
 })
 
 test('a claim that failed leaves the message to the hook', async ($, on) => {
-  const w = world(on, { claim: { ...ran(''), exitCode: 1 } })
+  const w = world(on, { claim: { ...ran(''), exitCode: 1 }, take: ran('') })
   await $.classic.SessionStart({ source: 'startup' } as never)
-  expect(startsOf(w.runs).map(a => a[0])).toEqual(['--claim'])
+  expect(w.appended).toEqual([])
   expect(w.toasts).toEqual([])
 })
 
@@ -807,4 +811,23 @@ test('a row this version cannot read is left to the engine', async ($, on) => {
     return { type: Text, props: { children: 'engine' } } as never
   })
   expect(await drawn($, { line: 7 }).catch(() => 'engine')).not.toContain('need a look')
+})
+
+test('a claim that timed out after it was written still shows the card', async ($, on) => {
+  const w = world(on, { claimTimesOut: true })
+  await $.classic.SessionStart({ source: 'startup' } as never)
+  expect(w.appended.length).toBe(1)
+})
+
+test('a claim that timed out before it was written says nothing: the hook did', async ($, on) => {
+  const w = world(on, { claimTimesOut: true, take: ran('') })
+  await $.classic.SessionStart({ source: 'startup' } as never)
+  expect(w.appended).toEqual([])
+  expect(w.toasts).toEqual([])
+})
+
+test('a claimed start is shown even when the hooks beneath fail', async ($, on) => {
+  const w = world(on, { hooksThrow: true })
+  await $.classic.SessionStart({ source: 'startup' } as never).catch(() => undefined)
+  expect(w.appended.length).toBe(1)
 })

@@ -37,21 +37,34 @@ export function asCard(v: unknown): StartCard | null {
   return v as StartCard
 }
 
-/** Claims this start's message. False where no terminal draws, and the text message then stands. */
-export async function claimStart(io: Port, session: string): Promise<boolean> {
+/** `unsure`: the claim failed or timed out, but it may have been written all the same. */
+export type Claim = 'none' | 'made' | 'unsure'
+
+/** Claims this start's message. `none` where no terminal draws, and the text message then stands. */
+export async function claimStart(io: Port, session: string): Promise<Claim> {
   try {
-    if (!(await io.session.surfaces()).includes('terminal')) return false
-    return (await runCli(io, ['start', '--claim', '--session', session], CLAIM_TIMEOUT_MS)).exitCode === 0
+    if (!(await io.session.surfaces()).includes('terminal')) return 'none'
   } catch {
-    return false
+    return 'none'
+  }
+  try {
+    return (await runCli(io, ['start', '--claim', '--session', session], CLAIM_TIMEOUT_MS)).exitCode === 0 ? 'made' : 'unsure'
+  } catch {
+    return 'unsure'
   }
 }
 
-/** Puts the claimed message in the transcript. Whatever fails, the user is told something. */
-export async function showStart(io: Port, session: string): Promise<void> {
+/**
+ * Puts the claimed message in the transcript. Whatever fails, the user is
+ * told something, except when an unsure claim left nothing to take: then the
+ * brief saw no claim and has spoken itself.
+ */
+export async function showStart(io: Port, session: string, claim: Claim): Promise<void> {
+  if (claim === 'none') return
   let line = LOST
   try {
     const { stdout } = await runCli(io, ['start', '--take', '--session', session], TAKE_TIMEOUT_MS)
+    if (claim === 'unsure' && stdout.trim() === '') return
     const taken: unknown = JSON.parse(stdout)
     const card = isObject(taken) ? asCard(taken.model) : null
     if (card === null || !isObject(taken) || typeof taken.text !== 'string') throw new Error('no card')
