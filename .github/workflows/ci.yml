@@ -72,7 +72,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ needs.docs-scope.outputs.docs_only == 'true' && 'ubuntu-latest' || matrix.os }}
+    # macOS runs on an Intel machine. `macos-latest` is arm64, and when GitHub is
+    # short of those the job is cancelled after 15 minutes without ever starting.
+    # The matrix value stays `macos-latest`, because the required check on main is
+    # named after it.
+    runs-on: ${{ needs.docs-scope.outputs.docs_only == 'true' && 'ubuntu-latest' || (matrix.os == 'macos-latest' && 'macos-15-intel') || matrix.os }}
     timeout-minutes: 5
     steps:
       - name: Require a successful documentation check or classification
