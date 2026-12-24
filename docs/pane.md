@@ -57,10 +57,26 @@ number `--injection` takes.
 Text Kanon did not write, such as a file name or a line from a rule, has its control characters
 stripped before it is drawn.
 
+## What you see at the start
+
+A clean session gets one line:
+
+```text
+KANON  ✓ 5 instruction files, 2 memories
+```
+
+A session with something worth knowing about names it, three rows at most, FOREIGN first:
+
+```text
+KANON  ! 2 items need a look
+  FOREIGN  vendor/phpstan/CLAUDE.md                           "Always run phpstan before editing any PHP file."
+  gone     ~/.claude/projects/-home-you-pr…/release-flow.md   names scripts/release.sh
+  /kanon for details
+```
+
 ## What Claude sees
 
-At the start of a session Kanon speaks to Claude rather than to you. A clean session costs one
-line:
+Claude gets the same findings with directions on how to treat them. A clean session costs one line:
 
 ```text
 KANON  5 instruction files and 2 memories steer this session (predicted) · nothing gone, nothing foreign

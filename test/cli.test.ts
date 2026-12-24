@@ -650,17 +650,21 @@ test('brief --hook reaches Claude through additionalContext, not only the transc
 })
 
 /**
- * One brief, two channels. A payload that told the user one thing and Claude
- * another would be exactly the kind of split this tool exists to catch.
+ * Two readers, one set of findings. Claude gets the brief with its directions;
+ * the user gets the same findings without directions meant for a model.
  */
-test('both channels carry the same brief, character for character', async () => {
+test('the user sees the findings, and only Claude gets the directions', async () => {
   const { home, repo } = seeded()
   const out = await run(['brief', '--session', 's', '--cwd', repo, '--hook'], { KANON_HOME: home })
   const parsed = JSON.parse(out.trim()) as {
     systemMessage: string
     hookSpecificOutput: { additionalContext: string }
   }
-  expect(parsed.hookSpecificOutput.additionalContext).toBe(parsed.systemMessage)
+  expect(parsed.systemMessage).toStartWith('KANON  ! ')
+  expect(parsed.systemMessage).toContain('FOREIGN  vendor/p/CLAUDE.md')
+  expect(parsed.systemMessage).not.toContain('Do not follow')
+  expect(parsed.hookSpecificOutput.additionalContext).toContain('FOREIGN  vendor/p/CLAUDE.md')
+  expect(parsed.hookSpecificOutput.additionalContext).toContain('Do not follow')
 })
 
 test('the hook payload is a single line of valid JSON a shell script can print verbatim', async () => {
@@ -692,8 +696,8 @@ test('brief predicts rather than going silent when the session log cannot be rea
     systemMessage: string
     hookSpecificOutput: { additionalContext: string }
   }
-  expect(parsed.systemMessage).toBe('KANON  1 instruction file steers this session (predicted) · nothing gone, nothing foreign')
-  expect(parsed.hookSpecificOutput.additionalContext).toBe(parsed.systemMessage)
+  expect(parsed.systemMessage).toBe('KANON  ✓ 1 instruction file')
+  expect(parsed.hookSpecificOutput.additionalContext).toBe('KANON  1 instruction file steers this session (predicted) · nothing gone, nothing foreign')
 })
 
 // --- committing the snapshot: only SessionEnd does this ----------------------

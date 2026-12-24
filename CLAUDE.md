@@ -82,6 +82,8 @@ of the same one.
   tests assert exact output, so a width change is a test change.
 - `src/brief.ts` — the session-start brief for Claude. Pure: it takes a `BriefInput` and an
   excerpt function, touches no filesystem, and `cli.ts` supplies both.
+- `src/start.ts` — the start message the user sees: `startModel()` picks at most three findings,
+  `startText()` lays them out. Pure, like `brief.ts`.
 - `src/paths.ts` — `short()`, shared by both renderers so they can never disagree about what to
   call the same file. `realPath` also lives here now, shared by `origin.ts`, `report.ts`, and
   `cli.ts`, so every path comparison in the codebase resolves the same way.
@@ -170,8 +172,9 @@ of the same one.
   "Plain-text message shown in the transcript. Not added to Claude's context; Claude never sees
   it", so shipping the brief on that alone addressed a document written for Claude to a reader
   that never got it. `hookSpecificOutput.additionalContext` is the half that reaches the model.
-  Both carry the same string: a brief that said different things to the two readers would be the
-  failure this tool exists to catch.
+  Both carry the same findings, taken from `attention()` in `src/brief.ts`, in words written for each
+  reader: Claude gets the brief with its directions, the user gets the short message from `src/start.ts`.
+  Different findings for the two readers would be the failure this tool exists to catch.
 - **Everything under `~/.kanon/state/` is a flat regular file.** `prune()` skips anything that is
   not a regular file and never recurses, so a subdirectory there would never be swept and would
   grow without limit. A root cannot be a filename, so it is reduced to a digest and stored inside
