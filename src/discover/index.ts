@@ -5,7 +5,7 @@ import { DEPENDENCY_SEGMENTS, type Candidate, type SkipReason, type Skipped } fr
 import { loadExcludes } from './excludes'
 import { resolveImports } from './imports'
 import { ruleCandidates } from './rules'
-import { walkCandidates } from './walk'
+import { ancestorChain, walkCandidates } from './walk'
 
 export { loadExcludes }
 
@@ -101,7 +101,7 @@ export function discover(
   }
 
   const base = walkCandidates(cwd, homeConfig, root)
-  const rules = ruleCandidates([join(homeConfig, 'rules'), join(root, '.claude', 'rules')], onSkip)
+  const rules = ruleCandidates([join(homeConfig, 'rules'), ...ancestorChain(cwd, root).map((d) => join(d, '.claude', 'rules'))], onSkip)
   const subs = subdirCandidates(cwd)
 
   // claudeMdExcludes is computed up front so it can gate which launch files

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { realPath } from './paths'
 import { DEPENDENCY_SEGMENTS, type Origin } from './types'
@@ -36,6 +36,19 @@ export function sessionRoot(cwd: string): string {
   return start
 }
 
+/**
+ * True when `root` is a linked worktree. A submodule carries a `.git` file
+ * as well, but its gitdir lies under `modules/`, not `worktrees/`.
+ */
+export function isLinkedWorktree(root: string): boolean {
+  try {
+    return /^gitdir:.*[\\/]worktrees[\\/]/m.test(readFileSync(join(root, '.git'), 'utf8'))
+  } catch {
+    // A directory, as in a normal checkout, or no `.git` at all.
+    return false
+  }
+}
+
 function isUnder(path: string, parent: string): boolean {
   const p = resolve(path)
   const q = resolve(parent)
@@ -52,6 +65,37 @@ function isUnder(path: string, parent: string): boolean {
 export function hasDependencySegment(path: string, root: string): boolean {
   const rel = isUnder(path, root) ? path.slice(root.length) : path
   return rel.split(sep).some((seg) => DEPENDENCY_SEGMENTS.includes(seg))
+}
+
+/**
+ * True for an instruction file in a folder above the root, which Claude Code
+ * loads like the project's own (see `ancestorChain`).
+ *
+ * Only when the current user owns it. A shared parent folder is where someone
+ * else could leave instructions for every checkout below it, and that is
+ * exactly what the FOREIGN alarm is for. Where the platform has no uid there
+ * is nothing to compare, so the file counts as the user's.
+ */
+export function isOwnAncestorFile(path: string, root: string, uid: number | undefined = process.getuid?.()): boolean {
+  if (isLinkedWorktree(root)) return false
+  // The folder resolved, the name kept: a file linked in from a dotfiles
+  // repository still sits on the chain by the place it is linked from.
+  const given = resolve(path)
+  const p = join(realPath(dirname(given)), basename(given))
+  const at = p.split(sep)
+  const dot = at.lastIndexOf('.claude')
+  const inDot = dot === -1 ? null : at.slice(dot + 1)
+  const isInstructions =
+    inDot === null
+      ? ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md'].includes(basename(p))
+      : (inDot.length === 1 && inDot[0] === 'CLAUDE.md') || (inDot[0] === 'rules' && p.endsWith('.md'))
+  const folder = dot === -1 ? dirname(p) : at.slice(0, dot).join(sep)
+  if (!isInstructions || folder === '' || folder === root || !isUnder(root, folder)) return false
+  try {
+    return uid === undefined || statSync(p).uid === uid
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -76,7 +120,7 @@ export function classify(path: string, root: string, homeConfig: string): Origin
   const given = resolve(path)
   if (isUnder(p, home) || isUnder(p, realPath(home)) || isUnder(given, home) || isUnder(given, realPath(home))) return 'user'
   if (hasDependencySegment(p, root)) return 'foreign'
-  if (!isUnder(p, root)) return 'foreign'
-  if (basename(p) === 'CLAUDE.local.md') return 'local'
+  if (!isUnder(p, root) && !isOwnAncestorFile(given, root)) return 'foreign'
+  if (basename(given) === 'CLAUDE.local.md') return 'local'
   return 'project'
 }

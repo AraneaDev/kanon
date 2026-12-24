@@ -16,7 +16,7 @@ for the directory you are in, it says so plainly.
 <sub>Origins are coloured by how much they should worry you: FOREIGN is the only one in red, <code>missing</code> and the drift tags are amber, <code>quiet</code> is a fact about the session and stays dim. A real run of the CLI against a planted repository, captured by <code>tools/screenshots/</code>. The drift rows come from a genuine diff against a snapshot the CLI wrote itself, not from a planted one.</sub>
 
 ```text
-SESSION  /home/you/project          ruleset 2026-10
+SESSION  /home/you/project          ruleset 2026-12
 
 LOADED
   user       ~/.claude/rules/style.md             session_start

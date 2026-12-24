@@ -318,3 +318,16 @@ test('a .claude/CLAUDE.md alone also keeps AGENTS.md from being predicted', () =
   expect(paths).toContain(join(repo, '.claude', 'CLAUDE.md'))
   expect(paths).not.toContain(join(repo, 'AGENTS.md'))
 })
+
+test('rules in every folder on the chain are predicted, above the root too', () => {
+  const dir = tmp('kanon-d-chain-')
+  const repo = join(dir, 'repo')
+  mkdirSync(join(repo, '.git'), { recursive: true })
+  const rules = [join(dir, '.claude', 'rules'), join(repo, '.claude', 'rules'), join(repo, 'pkg', '.claude', 'rules')]
+  for (const r of rules) {
+    mkdirSync(r, { recursive: true })
+    writeFileSync(join(r, 'r.md'), 'A rule.')
+  }
+  const got = discover(join(repo, 'pkg'), join(dir, 'home', '.claude')).candidates
+  for (const r of rules) expect(got.find((c) => c.path === join(r, 'r.md'))?.label).toBe('launch')
+})
