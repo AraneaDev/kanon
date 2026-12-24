@@ -1,23 +1,39 @@
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { managedPath } from '../origin'
+import { isLinkedWorktree, managedPath } from '../origin'
 import type { Candidate } from '../types'
 
 const PROJECT_FILES = ['CLAUDE.md', 'CLAUDE.local.md']
 
 /**
- * Candidates from the fixed scopes: the managed policy file, the user scope,
- * and every directory from `root` down to cwd. Ordered as Claude Code loads
- * them, broadest first.
+ * The folders whose instruction files load at launch, broadest first: every
+ * ancestor of cwd and cwd itself, never the filesystem root.
  *
- * The walk stops at `root` rather than climbing to the filesystem root. A
- * linked worktree carries a `.git` file, so `sessionRoot` stops there and the
- * worktree is the root; Claude Code does not load the enclosing checkout's
- * CLAUDE.md from inside one (confirmed from a live log, 2026-09-07). Climbing
- * past the root predicted that file in every clean worktree session, which
- * reported it `missing`, and classified it FOREIGN whenever it did load,
- * since it sits outside the root. `root` defaults to cwd's own chain for
- * callers that have no session root to give.
+ * The git root is not a boundary. Claude Code reads the folders above it too
+ * (observed live on 2026-12-24, 2.1.358), and stopping there reported a
+ * parent folder's own CLAUDE.md as FOREIGN. A linked worktree is the
+ * exception: Claude Code does not load the enclosing checkout's CLAUDE.md
+ * from inside one (confirmed from a live log, 2026-09-07), and climbing out
+ * of it reported that file `missing` in every clean worktree session.
+ */
+export function ancestorChain(cwd: string, root?: string): string[] {
+  const stop = root !== undefined && isLinkedWorktree(root) ? resolve(root) : null
+  const chain: string[] = []
+  let dir = resolve(cwd)
+  for (;;) {
+    const up = dirname(dir)
+    if (up === dir && chain.length > 0) break
+    chain.unshift(dir)
+    if (dir === stop || up === dir) break
+    dir = up
+  }
+  return chain
+}
+
+/**
+ * Candidates from the fixed scopes: the managed policy file, the user scope,
+ * and every directory on the ancestor chain. Ordered as Claude Code loads
+ * them, broadest first.
  */
 export function walkCandidates(cwd: string, homeConfig: string, root?: string): Candidate[] {
   const out: Candidate[] = []
@@ -33,20 +49,7 @@ export function walkCandidates(cwd: string, homeConfig: string, root?: string): 
   push(managedPath(), 'managed-policy')
   push(join(homeConfig, 'CLAUDE.md'), 'user-scope')
 
-  // Ancestors, broadest first so the order matches load order. Bounded below
-  // by `root`: a directory above it belongs to a different project as far as
-  // Claude Code is concerned.
-  const stop = root === undefined ? undefined : resolve(root)
-  const chain: string[] = []
-  let dir = resolve(cwd)
-  for (;;) {
-    chain.unshift(dir)
-    if (dir === stop) break
-    const up = dirname(dir)
-    if (up === dir) break
-    dir = up
-  }
-  for (const d of chain) {
+  for (const d of ancestorChain(cwd, root)) {
     for (const name of PROJECT_FILES) push(join(d, name), 'ancestor-walk')
     push(join(d, '.claude', 'CLAUDE.md'), 'ancestor-walk')
     // AGENTS.md is a fallback, not a peer. Observed with `claude -p` on

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { classify, hasDependencySegment, managedPath, sessionRoot } from '../src/origin'
+import { classify, hasDependencySegment, isOwnAncestorFile, managedPath, sessionRoot } from '../src/origin'
 import { tmp } from './tmp'
 
 function tree(): string {
@@ -172,4 +172,56 @@ test('an auto-memory MEMORY.md under a symlinked config dir, named by its real p
   writeFileSync(memory, '')
   symlinkSync(real, join(dir, 'home-claude'))
   expect(classify(memory, join(dir, 'repo'), join(dir, 'home-claude'))).toBe('user')
+})
+
+/** The folders above a checkout are read too, so the user's own files there are not foreign. */
+function parent() {
+  const dir = tree()
+  const repo = join(dir, 'repo')
+  mkdirSync(join(dir, '.claude', 'rules', 'deep'), { recursive: true })
+  mkdirSync(join(dir, 'sibling'), { recursive: true })
+  for (const f of ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'notes.md', '.claude/CLAUDE.md', '.claude/rules/deep/r.md', 'sibling/CLAUDE.md']) writeFileSync(join(dir, f), '')
+  return { dir, repo, home: join(dir, 'home', '.claude') }
+}
+
+test('instruction files in a folder above the root are the project\'s own', () => {
+  const { dir, repo, home } = parent()
+  for (const f of ['CLAUDE.md', 'AGENTS.md', '.claude/CLAUDE.md', '.claude/rules/deep/r.md']) expect([f, classify(join(dir, f), repo, home)]).toEqual([f, 'project'])
+  expect(classify(join(dir, 'CLAUDE.local.md'), repo, home)).toBe('local')
+})
+
+test('anything else outside the root stays foreign', () => {
+  const { dir, repo, home } = parent()
+  expect(classify(join(dir, 'notes.md'), repo, home)).toBe('foreign')
+  expect(classify(join(dir, 'sibling', 'CLAUDE.md'), repo, home)).toBe('foreign')
+})
+
+test('a parent folder\'s file linked in from elsewhere is judged by where it is linked', () => {
+  const { dir, repo, home } = parent()
+  rmSync(join(dir, 'CLAUDE.md'))
+  symlinkSync(join(dir, 'sibling', 'CLAUDE.md'), join(dir, 'CLAUDE.md'))
+  expect(classify(join(dir, 'CLAUDE.md'), repo, home)).toBe('project')
+})
+
+/** A shared parent folder is where someone else could put instructions for you. */
+test('a parent folder\'s file owned by another user is foreign', () => {
+  const { dir, repo } = parent()
+  const uid = statSync(join(dir, 'CLAUDE.md')).uid
+  expect(isOwnAncestorFile(join(dir, 'CLAUDE.md'), repo, uid)).toBe(true)
+  expect(isOwnAncestorFile(join(dir, 'CLAUDE.md'), repo, uid + 1)).toBe(false)
+})
+
+test('a file that is gone is not vouched for', () => {
+  const { dir, repo } = parent()
+  rmSync(join(dir, 'CLAUDE.md'))
+  expect(isOwnAncestorFile(join(dir, 'CLAUDE.md'), repo)).toBe(false)
+})
+
+test('the checkout around a linked worktree stays foreign, a submodule\'s does not', () => {
+  const { dir, repo } = parent()
+  rmSync(join(repo, '.git'), { recursive: true })
+  writeFileSync(join(repo, '.git'), `gitdir: ${dir}/.git/worktrees/x\n`)
+  expect(isOwnAncestorFile(join(dir, 'CLAUDE.md'), repo)).toBe(false)
+  writeFileSync(join(repo, '.git'), 'gitdir: ../.git/modules/repo\n')
+  expect(isOwnAncestorFile(join(dir, 'CLAUDE.md'), repo)).toBe(true)
 })

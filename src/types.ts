@@ -147,9 +147,10 @@ export const CLAIMED_ORIGINS: Record<string, Origin[]> = {
 
 /**
  * Stamps every report with the model of Claude Code's loader it was built
- * from. 2026-10: an oversized nested CLAUDE.md loads by its start (2.1.309).
+ * from. 2026-12: folders above the git root load too, rules included, and
+ * AGENTS.md loads only where no CLAUDE file is on the chain (2.1.358).
  */
-export const RULESET = '2026-10'
+export const RULESET = '2026-12'
 
 export const DEPENDENCY_SEGMENTS = [
   'node_modules', 'vendor', '.bun', '.venv', 'site-packages', '.cargo', '.gradle', 'Pods',

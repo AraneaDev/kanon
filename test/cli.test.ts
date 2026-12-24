@@ -1957,3 +1957,16 @@ test('a foreign file the session loaded earlier is not called a subagent\'s', as
   expect(out).toContain('FOREIGN')
   expect(out).not.toContain('subagent')
 })
+
+test('a parent folder\'s CLAUDE.md that loaded is the project\'s, and nothing is doubted', async () => {
+  const { home, repo, env } = isolated('kanon-parent-')
+  writeFileSync(join(repo, 'CLAUDE.md'), 'Root.')
+  writeFileSync(join(home, 'CLAUDE.md'), 'Parent.')
+  mkdirSync(join(home, 'sessions'), { recursive: true })
+  const line = (path: string): string => JSON.stringify({ t: '2026-12-24T08:00:00Z', hook: 'InstructionsLoaded', raw: { session_id: 's1', cwd: repo, file_path: path, load_reason: 'session_start', memory_type: 'Project' } })
+  writeFileSync(join(home, 'sessions', 's1.jsonl'), `${line(join(home, 'CLAUDE.md'))}\n${line(join(repo, 'CLAUDE.md'))}\n`)
+  const out = await run(['report', '--session', 's1', '--cwd', repo], env)
+  expect(out).not.toContain('FOREIGN')
+  expect(out).not.toContain('NOTE')
+  expect(out).toContain('ruleset 2026-12')
+})

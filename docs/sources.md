@@ -29,7 +29,7 @@ cloned something, or an install added packages, and you want to know what got a 
 uses one.
 
 ```text
-AUDIT  /home/you/project                            ruleset 2026-10
+AUDIT  /home/you/project                            ruleset 2026-12
 
   FOREIGN    node_modules/bun-types/CLAUDE.md     on-demand
              "Default to using Bun instead of Node.js."

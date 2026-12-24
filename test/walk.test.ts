@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { walkCandidates } from '../src/discover/walk'
+import { ancestorChain, walkCandidates } from '../src/discover/walk'
 import { tmp } from './tmp'
 
 function tree() {
@@ -112,7 +112,7 @@ test('deduplicates when cwd is under home, keeping user-scope rule', () => {
  * clean worktree session, and reported it FOREIGN if it ever did load, since
  * it sits outside the root.
  */
-test('does not climb above the session root', () => {
+test('does not climb above a linked worktree', () => {
   const dir = tmp('kanon-w-wt-')
   const outer = join(dir, 'checkout')
   const inner = join(outer, '.claude', 'worktrees', 'feature')
@@ -128,4 +128,25 @@ test('does not climb above the session root', () => {
   const got = walkCandidates(inner, home, inner).map((c) => c.path)
   expect(got).toContain(join(inner, 'CLAUDE.md'))
   expect(got).not.toContain(join(outer, 'CLAUDE.md'))
+})
+
+/**
+ * In a normal checkout Claude Code does read the folders above the git root.
+ * Observed live on 2026-12-24 (2.1.358). Stopping there left a parent's
+ * CLAUDE.md unpredicted and had it reported FOREIGN.
+ */
+test('climbs above the root of a normal checkout, parent first', () => {
+  const { dir, repo, home, cwd } = tree()
+  writeFileSync(join(dir, 'CLAUDE.md'), '')
+  writeFileSync(join(dir, 'CLAUDE.local.md'), '')
+  const got = walkCandidates(cwd, home, repo).map((c) => c.path)
+  expect(got).toContain(join(dir, 'CLAUDE.local.md'))
+  expect(got.indexOf(join(dir, 'CLAUDE.md'))).toBeGreaterThanOrEqual(0)
+  expect(got.indexOf(join(dir, 'CLAUDE.md'))).toBeLessThan(got.indexOf(join(repo, 'CLAUDE.md')))
+})
+
+test('the chain never includes the filesystem root', () => {
+  const { repo, cwd } = tree()
+  expect(ancestorChain(cwd, repo)).not.toContain('/')
+  expect(ancestorChain(cwd, repo).at(-1)).toBe(cwd)
 })

@@ -236,6 +236,9 @@ of the same one.
 - **A subagent's load is not the session's.** It goes to `subagentLoads` and the SUBAGENTS ONLY
   section, never to `loaded`, the missing check, `modelDisagrees` or the snapshot. A foreign one still
   raises the mid-session notice, marked as a subagent's.
+- **The git root bounds a linked worktree, not a normal checkout.** Claude Code loads instruction
+  files and rules from every folder above cwd, so `ancestorChain()` climbs past the root and
+  `isOwnAncestorFile()` vouches for what it finds there. A file another user owns stays FOREIGN.
 - **An acknowledgement lasts until the item or a file it names changes** (`namedDigests`).
 - **Warn once per item per compaction epoch.** The epoch counts `compact` starts over the whole
   session log, not the current run, which restarts at each compact.

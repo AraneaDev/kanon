@@ -55,7 +55,7 @@ want the data to live elsewhere.
 
 ## The ruleset
 
-Every report carries a `ruleset` stamp, currently `2026-10`. Kanon has to model how Claude Code
+Every report carries a `ruleset` stamp, currently `2026-12`. Kanon has to model how Claude Code
 resolves instruction files in order to say what it expected, and that behaviour belongs to
 Anthropic and can change. The stamp is there so a stale model is visible rather than silent.
 
