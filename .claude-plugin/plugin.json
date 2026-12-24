@@ -1,7 +1,7 @@
 {
   "name": "kanon",
   "displayName": "Kanon",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Trace the instructions Claude Code loaded back to their source files and find expected instructions that never loaded.",
   "author": {
     "name": "AraneaDev",
