@@ -3,7 +3,8 @@
 ## The Kanon pane
 
 `/kanon` opens the Kanon pane beside the chat, and `/kanon` again closes it. The pane never opens by
-itself: it opens when you run the command, and it does not remember having been open. Where nothing
+itself: it opens when you run the command or press **Open** on the start card, and it does not remember
+having been open. Where nothing
 can draw, as in `claude -p` or the SDK, `/kanon` prints the report instead. Desktop sessions that run
 in WSL load no plugins, so the pane is not there either.
 
@@ -73,6 +74,12 @@ KANON  ! 2 items need a look
   gone     ~/.claude/projects/-home-you-pr…/release-flow.md   names scripts/release.sh
   /kanon for details
 ```
+
+Where Claude Code can draw it, that message is a card instead. Its **Open** button opens the pane:
+
+<p align="center">
+  <img src="./media/start.svg" alt="The Kanon start card: 1 item needs a look. The memory release-flow.md is marked gone because it names scripts/release.sh, which no longer exists. Below it the number of files per origin and an Open button" width="560">
+</p>
 
 ## What Claude sees
 

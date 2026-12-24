@@ -23,7 +23,7 @@ import { renderAudit, type AuditEntry } from './audit'
 import { matches, renderWhose } from './whose'
 import { buildReport, driftable } from './report'
 import { startModel, startText } from './start'
-import { readAcks, readSnapshot, readSteering, readWarned, readWatermark, writeAcks, writeSnapshot, writeSteering, writeWarned, writeWatermark } from './state'
+import { claimCard, fillCard, takeCard, readAcks, readSnapshot, readSteering, readWarned, readWatermark, writeAcks, writeSnapshot, writeSteering, writeWarned, writeWatermark } from './state'
 import { acknowledge, namedDigests, steer, type Steered } from './steering'
 import { EMPTY_FACTS, injectionTexts, reachesBefore, readTranscript, type TranscriptFacts } from './transcript'
 import type { Candidate, Classified, Event, Origin, Report } from './types'
@@ -768,8 +768,24 @@ function runBrief(session: string | undefined, cwd: string): void {
   const agent = flag('agent')
   const input = briefInput(session, cwd, agent)
   const text = brief(input, firstDirective)
-  const user = agent ? null : startText(startModel(input, firstDirective))
-  console.log(flag('hook') ? hookPayload('SessionStart', text, user) : text)
+  if (!flag('hook')) {
+    console.log(text)
+    return
+  }
+  const model = startModel(input, firstDirective)
+  const said = startText(model)
+  // Where the mod draws the card, the card is the user's message.
+  const drawn = !agent && session !== undefined && fillCard(kanonHome(), session, JSON.stringify({ v: 1, text: said, model }))
+  console.log(hookPayload('SessionStart', text, agent || drawn ? null : said))
+}
+
+/** The mod's half of the start card; see claimCard() in state.ts. */
+function runStart(session: string): void {
+  if (flag('claim')) claimCard(kanonHome(), session)
+  if (flag('take')) {
+    const data = takeCard(kanonHome(), session)
+    if (data !== null) console.log(data)
+  }
 }
 
 function runAudit(cwd: string): void {
@@ -1086,6 +1102,8 @@ function main(): void {
 
   // Before the session lookup, which can throw: `model` owns its failures.
   if (command === 'model' && flag('json')) return runModel(cwd)
+  // A claim is for the session named, or for none: never for the latest one.
+  if (command === 'start') return runStart(arg('session') ?? '')
 
   const sessionArg = arg('session')
   const session = sessionArg && sessionArg.length > 0 ? sessionArg : latestSessionFor(cwd)
@@ -1104,7 +1122,7 @@ function main(): void {
     if (phrase !== undefined) return runWhose(phrase, session, cwd)
   }
 
-  console.log('usage: kanon [report|brief|alarm|notice|whose <phrase>|audit|ack <item-path>|warn|model --json|show] [--session <id>] [--cwd <path>] [--path <file>] [--injection <n>] [--transcript <path>] [--hook] [--commit-state]')
+  console.log('usage: kanon [report|brief|alarm|notice|whose <phrase>|audit|ack <item-path>|warn|model --json|show|start --claim|start --take] [--session <id>] [--cwd <path>] [--path <file>] [--injection <n>] [--transcript <path>] [--hook] [--commit-state]')
 }
 
 try {

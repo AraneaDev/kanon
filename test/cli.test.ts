@@ -1989,3 +1989,55 @@ test('memories in a custom folder are found', async () => {
   const out = await run(['brief', '--cwd', repo, '--transcript', join(home, 'projects', 'p', 't.jsonl')], env)
   expect(out).toContain('memor')
 })
+
+// --- the start card: the mod claims the user's message, brief leaves it the data ---
+
+const cardFile = (home: string): string => join(home, 'state', 's1.card')
+
+test('a claimed start leaves the user\'s message to the card and still briefs Claude', async () => {
+  const { home, repo, env } = isolated('kanon-card-')
+  writeFileSync(join(repo, 'CLAUDE.md'), 'Root.')
+  await run(['start', '--claim', '--session', 's1'], env)
+  const out = JSON.parse(await run(['brief', '--session', 's1', '--cwd', repo, '--hook'], env)) as Record<string, unknown>
+  expect(out).not.toHaveProperty('systemMessage')
+  expect(JSON.stringify(out.hookSpecificOutput)).toContain('1 instruction file')
+  const taken = JSON.parse(await run(['start', '--take', '--session', 's1'], env)) as { text: string; model: { line: string } }
+  expect(taken.text).toBe('KANON  ✓ 1 instruction file')
+  expect(taken.model.line).toBe(taken.text)
+  expect(existsSync(cardFile(home))).toBe(false)
+})
+
+test('a claim is used once, so the next start speaks for itself', async () => {
+  const { repo, env } = isolated('kanon-card-once-')
+  await run(['start', '--claim', '--session', 's1'], env)
+  await run(['brief', '--session', 's1', '--cwd', repo, '--hook'], env)
+  expect(JSON.parse(await run(['brief', '--session', 's1', '--cwd', repo, '--hook'], env))).toHaveProperty('systemMessage')
+})
+
+test('an old claim is ignored: a mod that died must not silence the message', async () => {
+  const { home, repo, env } = isolated('kanon-card-old-')
+  await run(['start', '--claim', '--session', 's1'], env)
+  const past = new Date(Date.now() - 60_000)
+  utimesSync(cardFile(home), past, past)
+  expect(JSON.parse(await run(['brief', '--session', 's1', '--cwd', repo, '--hook'], env))).toHaveProperty('systemMessage')
+})
+
+test('taking a card the brief never filled prints nothing', async () => {
+  const { env } = isolated('kanon-card-empty-')
+  await run(['start', '--claim', '--session', 's1'], env)
+  expect((await run(['start', '--take', '--session', 's1'], env)).trim()).toBe('')
+  expect((await run(['start', '--take', '--session', 's1'], env)).trim()).toBe('')
+})
+
+test('a subagent\'s brief leaves the session\'s claim alone', async () => {
+  const { home, repo, env } = isolated('kanon-card-agent-')
+  await run(['start', '--claim', '--session', 's1'], env)
+  await run(['brief', '--session', 's1', '--cwd', repo, '--agent', '--hook'], env)
+  expect(readFileSync(cardFile(home), 'utf8').trim()).toBe('')
+})
+
+test('a session id that is a path claims nothing', async () => {
+  const { home, env } = isolated('kanon-card-path-')
+  await run(['start', '--claim', '--session', '../evil'], env)
+  expect(existsSync(join(home, 'evil.card'))).toBe(false)
+})

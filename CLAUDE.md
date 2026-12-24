@@ -117,8 +117,8 @@ of the same one.
   file skips only itself. A plugin counts only when `enabledPlugins` sets it to true.
 - `hooks/register.tsx` — the mod entry: registers `/kanon` (toggle the pane; print the report where
   nothing can draw) and the turn-end refresh.
-- `hooks/mod/*` — the pane's side: `cli.ts` runs the CLI, `draw.tsx` draws, `port.ts`, `session.ts`
-  and `state.ts` hold the runtime ports and view state.
+- `hooks/mod/*` — the pane's side: `cli.ts` runs the CLI, `draw.tsx` draws, `start.tsx` is the start card,
+  `port.ts`, `session.ts` and `state.ts` hold the runtime ports and view state.
 - `hooks/lib/*` — layout, cards, rows, tiers, palette and text, copied from Knossos at a4412478 and
   trimmed; `control.ts` holds `stripControl`, copied from `src/colour.ts`.
 - `tools/mod-test.sh` — stages the plugin without `test/` and runs `claude plugin test`.
@@ -253,7 +253,12 @@ of the same one.
 
 - **The pane runs the CLI and never re-implements Kanon.** It gets its data from `kanon model --json`
   and reads nothing under `~/.kanon` itself.
-- **The pane opens only by command.** Never from a hook, never remembered across sessions.
+- **The pane opens only by command or by the user's press on the start card.** Never from a hook by
+  itself, never remembered across sessions.
+- **Exactly one start message reaches the user.** The mod claims the start before the hooks run, and
+  `brief --hook` then leaves out `systemMessage` and puts the card's data in `state/<id>.card`. A claim
+  over 30 seconds old is ignored, and a claimed card that cannot be drawn becomes a toast: a message
+  said twice is untidy, a lost alarm is not.
 - **Layout is pure and width-swept.** `hooks/lib` layout does no I/O and reads no clock (the spinner
   frame is an input), and tests sweep widths across all three tiers.
 - **Text Kanon did not write goes through `stripControl` before drawing,** never through `real`.

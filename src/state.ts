@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { writeAtomic } from './atomic'
 import { SNAPSHOT_VERSION, type Snapshot } from './drift'
@@ -90,6 +90,56 @@ export function readWatermark(kanonHome: string, session: string): number {
 export function writeWatermark(kanonHome: string, session: string, lines: number): void {
   mkdirSync(stateDir(kanonHome), { recursive: true })
   writeAtomic(watermarkPath(kanonHome, session), `${lines}\n`)
+}
+
+/**
+ * The start card's handover. The mod draws the user's start message where it
+ * can, and the brief prints it where it cannot; neither sees the other. So
+ * the mod claims the start before the hooks run, by an empty file. A brief
+ * that finds a fresh claim keeps quiet to the user and puts the card's data
+ * in the file, and the mod takes it from there.
+ *
+ * The age limit is what keeps an alarm from getting lost: a mod that died
+ * after claiming must not silence a later start.
+ */
+const CLAIM_MS = 30_000
+
+function cardPath(kanonHome: string, session: string): string | null {
+  return /^[\w-]+$/.test(session) ? join(stateDir(kanonHome), `${session}.card`) : null
+}
+
+export function claimCard(kanonHome: string, session: string): void {
+  const path = cardPath(kanonHome, session)
+  if (path === null) return
+  mkdirSync(stateDir(kanonHome), { recursive: true })
+  writeAtomic(path, '')
+}
+
+/** Leave the card's data for the mod. False when nobody claimed it, and the caller must speak. */
+export function fillCard(kanonHome: string, session: string, data: string, now = Date.now()): boolean {
+  const path = cardPath(kanonHome, session)
+  if (path === null) return false
+  try {
+    const st = statSync(path)
+    if (st.size > 0 || now - st.mtimeMs > CLAIM_MS) return false
+    writeAtomic(path, data)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The card's data, once: the file is gone afterwards. Null when there is none. */
+export function takeCard(kanonHome: string, session: string): string | null {
+  const path = cardPath(kanonHome, session)
+  if (path === null) return null
+  try {
+    const data = readFileSync(path, 'utf8')
+    rmSync(path, { force: true })
+    return data === '' ? null : data
+  } catch {
+    return null
+  }
 }
 
 export function steeringPath(kanonHome: string, root: string): string {

@@ -9,7 +9,7 @@
  * row `layout()` returned, unedited; this file only paints them.
  *
  * With `--chat`, a Claude Code session sits to the left of the pane: the
- * SessionStart brief's first line (from a real `kanon brief` run, passed as a
+ * start card (from a real `kanon brief` run that left it for the mod, passed as a
  * file), then a short scripted exchange showing what the pane is for. The
  * exchange is synthetic and says so here: no session produced it. The prompt
  * box and the mode line sit under both, as in the terminal.
@@ -67,11 +67,13 @@ const option = (name: string): string | undefined => {
   return i === -1 ? undefined : argv[i + 1]
 }
 if (modelPath === undefined || out === undefined) {
-  throw new Error('usage: pane-svg.ts <model.json> <out.svg> [--columns n] [--rows n] [--chat brief.txt] [--detail real] [--content show.json]')
+  throw new Error('usage: pane-svg.ts <model.json> <out.svg> [--columns n] [--rows n] [--chat card.json] [--start card.json] [--detail real] [--content show.json]')
 }
 const columns = Number(option('columns') ?? 96)
 const rows = Number(option('rows') ?? 34)
 const chatFile = option('chat')
+/** Draw the start card by itself, without the pane. */
+const startFile = option('start')
 const detail = option('detail')
 const contentFile = option('content')
 
@@ -107,6 +109,45 @@ function wrap(text: string, width: number, lead: Segment, rest: Omit<Segment, 't
   return lines
 }
 
+/** The rows and columns the start card's border runs around, set when it is laid out. */
+const frame = { rows: 0, cols: 0 }
+
+type CardData = { text: string; model: { line: string; findings: { kind: string; path: string; detail: string | null }[]; more: number; counts: { origin: string; n: number }[] } }
+
+/**
+ * The start card as hooks/mod/start.tsx draws it. Only Claude Code can run
+ * that drawing, so its layout is repeated here; every word is the CLI's own,
+ * from `kanon start --take`. Change one and look at the other.
+ */
+async function startCard(file: string, max: number): Promise<Line[]> {
+  const { model: card } = JSON.parse(await Bun.file(file).text()) as CardData
+  if (card.findings.length === 0) throw new Error('the planted session has nothing to look at, so there is no card')
+  const TAG = 12
+  const short = (s: string, n: number): string => {
+    const name = s.slice(s.lastIndexOf('/') + 1)
+    return cells(s) <= n ? s : `${s.slice(0, Math.max(1, n - name.length - 2))}…/${name}`
+  }
+  const room = max - 6 - TAG
+  const say = card.line.replace(/^KANON\s+!\s+/, '')
+  const counts = [...card.counts.map((c) => `${c.n} ${c.origin}`), ...(card.more > 0 ? [`+${card.more} more`] : [])].join('   ')
+  const body: Segment[][] = card.findings.flatMap((f) => {
+    const color = f.kind === 'foreign' ? 'error' : 'warning'
+    const tag = `● ${f.kind === 'foreign' ? 'FOREIGN' : f.kind}`.padEnd(TAG)
+    return [
+      [{ text: tag, color }, { text: short(f.path, room), color: 'text' }],
+      ...(f.detail === null ? [] : wrap(f.detail, room, { text: '' }, { dim: true }).map((l) => [{ text: ' '.repeat(TAG) }, ...l.runs])),
+    ] as Segment[][]
+  })
+  const size = (runs: Segment[]): number => runs.reduce((n, s) => n + cells(s.text), 0)
+  const button = '[ Open ]'
+  const inner = Math.max(5 + 6 + cells(say), cells(counts) + 6 + cells(button), ...body.map(size))
+  const spread = (a: Segment, b: Segment): Segment[] => [a, { text: ' '.repeat(inner - cells(a.text) - cells(b.text)) }, b]
+  const inside: Segment[][] = [spread({ text: 'KANON', bold: true }, { text: say, color: 'warning' }), [], ...body, [], spread({ text: counts, dim: true }, { text: button, color: 'text' })]
+  frame.rows = inside.length + 2
+  frame.cols = inner + 6
+  return [{ runs: [] }, ...inside.map((runs) => ({ runs: [{ text: '   ' }, ...runs] })), { runs: [] }]
+}
+
 /**
  * The scripted exchange: the moment the pane exists for. Claude is about to
  * act on a memory, the pane has flagged that memory gone, and Claude asks
@@ -114,11 +155,11 @@ function wrap(text: string, width: number, lead: Segment, rest: Omit<Segment, 't
  */
 async function chatLines(): Promise<Line[]> {
   if (chatFile === undefined) return []
-  const brief = (await Bun.file(chatFile).text()).split('\n')[0] ?? ''
   const prompt = (text: string): Line[] => [...wrap(text, CHAT, { text: '> ', dim: true }, { dim: true }), { runs: [] }]
   const reply = (text: string): Line[] => [...wrap(text, CHAT, { text: '⏺ ' }), { runs: [] }]
   return [
-    ...wrap(`SessionStart:startup says: ${brief}`, CHAT, { text: '⎿  ', dim: true }, { dim: true }),
+    ...(await startCard(chatFile, CHAT)),
+    { runs: [] },
     { runs: [] },
     ...prompt('cut a release'),
     ...reply('Before I follow memory/release-flow.md: it names scripts/release.sh, which no longer exists. Does it still hold?'),
@@ -126,8 +167,8 @@ async function chatLines(): Promise<Line[]> {
     ...reply("Then I'll update that memory to say releases go through release-please, and drop the script."),
   ]
 }
-const chat = await chatLines()
-const withChat = chat.length > 0
+const chat = startFile === undefined ? await chatLines() : await startCard(startFile, 76)
+const withChat = startFile === undefined && chat.length > 0
 
 const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -139,8 +180,8 @@ function paint(s: Segment): string {
 
 const chatCols = withChat ? CHAT + GAP : 0
 const footerRows = withChat ? 4 : 0
-const width = Math.ceil((chatCols + columns) * CHAR_WIDTH + PAD * 2)
-const height = (rows + footerRows) * LINE_HEIGHT + PAD * 2
+const width = Math.ceil((startFile === undefined ? chatCols + columns : frame.cols) * CHAR_WIDTH + PAD * 2)
+const height = (startFile === undefined ? rows + footerRows : chat.length) * LINE_HEIGHT + PAD * 2
 const y = (row: number): number => PAD + LINE_HEIGHT * (row + 1) - 5
 const x = (col: number): number => PAD + col * CHAR_WIDTH
 
@@ -158,7 +199,12 @@ const text = (line: Line, row: number, col: number) => {
 }
 
 chat.slice(0, rows).forEach((line, i) => text(line, i, 0))
-pane.forEach((row, i) => text({ runs: row.segments }, i, chatCols))
+if (startFile === undefined) pane.forEach((row, i) => text({ runs: row.segments }, i, chatCols))
+if (frame.rows > 0) {
+  // The card's border as one shape: box characters leave gaps at this line height.
+  const top = y(0) - LINE_HEIGHT / 2 + 5
+  drawn.push(`  <rect x="${x(0) + CHAR_WIDTH / 2}" y="${top}" width="${(frame.cols - 1) * CHAR_WIDTH}" height="${(frame.rows - 1) * LINE_HEIGHT}" rx="7" fill="none" stroke="${THEME.warning}"/>`)
+}
 
 if (withChat) {
   // The rule between the chat and the pane, as the terminal draws a docked pane.

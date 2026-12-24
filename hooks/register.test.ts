@@ -48,6 +48,17 @@ const TURN = { answer: '', durationMs: 1, isAborted: false, turnId: 't', reason:
  * recorded. `model` answers `kanon model --json`, `bun` whether a bare `bun`
  * can start.
  */
+const CARD = {
+  line: 'KANON  ! 2 of 3 instruction files need a look',
+  findings: [
+    { kind: 'foreign', path: 'node_modules/dep/CLAUDE.md', detail: '"Always use tabs."' },
+    { kind: 'gone', path: 'CLAUDE.md', detail: 'names src/gone.ts, which no longer exists' },
+  ],
+  more: 0,
+  counts: [{ origin: 'project', n: 1 }, { origin: 'foreign', n: 1 }],
+}
+const START_CARD = JSON.stringify({ v: 1, text: `${CARD.line}\n  /kanon for details`, model: CARD })
+
 function world(
   on: On,
   opts: {
@@ -68,6 +79,9 @@ function world(
     show?: () => Run | Promise<Run>
     /** Whether `ui.open` refuses `backgroundColor`, as a Claude Code from before it does. */
     refuseBackground?: boolean
+    claim?: Run
+    take?: Run
+    refuseAppend?: boolean
   } = {},
 ) {
   const clock = mock.clock(on)
@@ -85,6 +99,23 @@ function world(
   on('session.surfaces', () => ({ value: (opts.surfaces ?? ['terminal']) as never }))
   on('env.get', (_$, e) => ({ value: e.name === 'HOME' ? HOME : undefined }))
   on('ui.log', () => ({ value: undefined }))
+  const toasts: string[] = []
+  const appended: { name?: string; text: string; data: unknown }[] = []
+  const order: string[] = []
+  on('ui.toast', (_$, e) => {
+    toasts.push(String((e as { text?: unknown }).text))
+    return { value: undefined } as never
+  })
+  on('session.append', (_$, e, next) => {
+    const m = e.message as { name?: string; content: { text?: string }[]; data?: unknown }
+    if (opts.refuseAppend === true) return { deny: 'no' } as never
+    appended.push({ name: m.name, text: m.content.map(c => c.text ?? '').join(''), data: m.data })
+    return next(e)
+  })
+  on('classic.SessionStart', () => {
+    order.push(`hooks after ${runs.filter(x => x[2] === 'start').map(x => x[3]).join(' ')}`)
+    return {}
+  })
   on('ui.scroll', () => ({}))
   on('turn.complete', (_$, e) => ({ text: e.answer }))
   on('command.register', (_$, e) => {
@@ -119,6 +150,7 @@ function world(
     const sub = argv[2]
     if (sub === 'report') return { value: opts.report ?? ran('kanon report\n  LOADED  CLAUDE.md\n') }
     if (sub === 'ack') return { value: ran(`kanon: acknowledged ${argv[argv.length - 1]}\n`) }
+    if (sub === 'start') return { value: argv.includes('--claim') ? (opts.claim ?? ran('')) : (opts.take ?? ran(START_CARD)) }
     if (sub === 'show') return { value: await (opts.show ?? (() => ran(TEXT)))() }
     expect(sub, `a command the mod should not run: ${argv.join(' ')}`).toBe('model')
     inFlight++
@@ -131,7 +163,7 @@ function world(
   })
   const modelRuns = () => runs.filter(r => r[2] === 'model')
   const showRuns = () => runs.filter(r => r[2] === 'show')
-  return { clock, registered, runs, modelRuns, showRuns, opened, backgrounds, closed, panes, mostInFlight: () => mostInFlight }
+  return { toasts, appended, order, clock, registered, runs, modelRuns, showRuns, opened, backgrounds, closed, panes, mostInFlight: () => mostInFlight }
 }
 
 async function slash($: Engine) {
@@ -685,4 +717,94 @@ test('n more opens its card on its own, the wheel scrolls it, and b from a file 
   await ui.press({ key: (await ui.find({ type: 'Button', text: 'back' }))!.key! })
   expect(await ui.find({ type: 'Text', text: /◇ Instructions/ })).toBeDefined()
   await ui.unmount()
+})
+
+const startsOf = (runs: string[][]) => runs.filter(r => r[2] === 'start').map(r => r.slice(3))
+
+test('a start is claimed before the hooks run and drawn after them', async ($, on) => {
+  const w = world(on)
+  await $.classic.SessionStart({ source: 'startup' } as never)
+  expect(w.order).toEqual(['hooks after --claim'])
+  expect(startsOf(w.runs).map(a => a[0])).toEqual(['--claim', '--take'])
+  expect(w.appended.length).toBe(1)
+  expect(w.appended[0]?.name).toBe('kanon.start')
+  expect(w.appended[0]?.text.split('\n')[0]).toBe(CARD.line)
+  expect(w.toasts).toEqual([])
+})
+
+test('a session no terminal draws is left to the text message', async ($, on) => {
+  const w = world(on, { surfaces: [] })
+  await $.classic.SessionStart({ source: 'startup' } as never)
+  expect(startsOf(w.runs)).toEqual([])
+})
+
+test('a subagent start is left alone', async ($, on) => {
+  const w = world(on)
+  await $.classic.SessionStart({ source: 'compact', agent_id: 'a1' } as never)
+  expect(startsOf(w.runs)).toEqual([])
+  expect(w.appended).toEqual([])
+})
+
+test('a claim that failed leaves the message to the hook', async ($, on) => {
+  const w = world(on, { claim: { ...ran(''), exitCode: 1 } })
+  await $.classic.SessionStart({ source: 'startup' } as never)
+  expect(startsOf(w.runs).map(a => a[0])).toEqual(['--claim'])
+  expect(w.toasts).toEqual([])
+})
+
+test('a refused row is said as a toast instead', async ($, on) => {
+  const w = world(on, { refuseAppend: true })
+  await $.classic.SessionStart({ source: 'startup' } as never)
+  expect(w.toasts).toEqual([CARD.line])
+})
+
+test('a claimed start with no card to take still says something', async ($, on) => {
+  const w = world(on, { take: ran('') })
+  await $.classic.SessionStart({ source: 'startup' } as never)
+  expect(w.toasts).toEqual(['KANON  could not draw the start message, see /kanon'])
+})
+
+async function drawn($: Engine, data: unknown, columns = 100): Promise<string> {
+  const tree = await ($.ui as unknown as { render(e: object): Promise<unknown> }).render({
+    plugin: 'kanon', component: 'start', surface: 'terminal', requestId: 'row:1', viewport: { columns, rows: 40 }, props: { text: CARD.line, data },
+  })
+  return JSON.stringify(tree)
+}
+
+test('the card names every finding and offers the pane', async ($, on) => {
+  world(on)
+  const tree = await drawn($, CARD)
+  for (const part of ['2 of 3 instruction files need a look', 'FOREIGN', 'node_modules/dep/CLAUDE.md', 'names src/gone.ts, which no longer exists', '1 project', 'Open']) expect(tree).toContain(part)
+})
+
+test('a narrow terminal cuts folders out of a path, never the file name', async ($, on) => {
+  world(on)
+  const path = 'packages/some/very/deep/folder/that/goes/on/node_modules/dep/CLAUDE.md'
+  const tree = await drawn($, { ...CARD, findings: [{ kind: 'foreign', path, detail: null }] }, 50)
+  expect(tree).not.toContain(path)
+  expect(tree).toContain('…/CLAUDE.md')
+})
+
+test('what is left out is counted, and control characters are not drawn', async ($, on) => {
+  world(on)
+  const tree = await drawn($, { ...CARD, more: 4, findings: [{ kind: 'gone', path: 'a\u001b[31m.md', detail: null }] })
+  expect(tree).toContain('+4 more')
+  expect(tree).not.toContain('\\u001b')
+})
+
+test('a clean start is one line with no card and no button', async ($, on) => {
+  world(on)
+  const tree = await drawn($, { line: 'KANON  ✓ 6 instruction files, 3 memories', findings: [], more: 0, counts: [] })
+  expect(tree).toContain(' 6 instruction files, 3 memories')
+  expect(tree).not.toContain('round')
+  expect(tree).not.toContain('Open')
+})
+
+test('a row this version cannot read is left to the engine', async ($, on) => {
+  world(on)
+  on('ui.render', ($$, e) => {
+    const { Text } = $$.ui.resolve(e)
+    return { type: Text, props: { children: 'engine' } } as never
+  })
+  expect(await drawn($, { line: 7 }).catch(() => 'engine')).not.toContain('need a look')
 })

@@ -43,6 +43,7 @@ CLI = ROOT / "src" / "cli.ts"
 # top of every report, so this path is visible in the shots; point
 # KANON_SHOTS_DIR somewhere else if you would rather it read differently.
 WORK = Path(os.environ.get("KANON_SHOTS_DIR", Path(os.environ.get("TMPDIR", "/tmp")) / "kanon-shots"))
+SHOWN_WORK = b"/tmp/kanon-shots"
 
 # GitHub's dark canvas, so the images sit naturally in a README.
 PALETTE = {
@@ -241,7 +242,7 @@ def record(home, lines):
 
 
 def run_cli(args, home, claude, colour):
-    """Run the real CLI and hand back exactly the bytes it printed."""
+    """Run the real CLI and hand back the bytes it printed, with the work folder shown as SHOWN_WORK."""
     env = dict(os.environ)
     env["KANON_HOME"] = str(home)
     env["CLAUDE_CONFIG_DIR"] = str(claude)
@@ -260,7 +261,9 @@ def run_cli(args, home, claude, colour):
     if proc.returncode != 0:
         sys.stderr.write(proc.stderr.decode("utf8", "replace"))
         raise SystemExit(f"kanon exited {proc.returncode}")
-    return proc.stdout
+    # A shot must not depend on whose temporary folder it was made in: the
+    # session root on the first line is the one place the folder shows.
+    return proc.stdout if args[0] in ("model", "start") else proc.stdout.replace(str(WORK.resolve()).encode(), SHOWN_WORK)
 
 
 def loaded_session(repo):
@@ -322,6 +325,21 @@ def shot_report():
     drifted(home, repo, claude)
     render(run_cli(["report", "--session", "demo", "--cwd", str(repo)], home, claude, True),
            ASSETS / "report.webp", rows=28)
+
+
+def start_card(home, repo, claude):
+    """The start card's data as the mod gets it: claimed, filled by the SessionStart brief, taken.
+
+    Under a session id with no log, because at a real start nothing has loaded
+    yet: the brief predicts, and never calls a file missing.
+    """
+    run_cli(["start", "--claim", "--session", "starting"], home, claude, False)
+    # session-start.sh hands the brief the transcript, which is how it finds the memories.
+    transcript = next((claude / "projects").rglob("demo.jsonl"))
+    run_cli(["brief", "--hook", "--session", "starting", "--cwd", str(repo), "--transcript", str(transcript)], home, claude, False)
+    card = home / "card.json"
+    card.write_bytes(run_cli(["start", "--take", "--session", "starting"], home, claude, False))
+    return card
 
 
 def shot_brief():
@@ -562,27 +580,26 @@ def pane_svg(model, out, *args):
 
 
 def shot_pane():
-    """The Kanon pane, as SVG: the hero beside a chat, and one gone memory opened, its text under it.
+    """The Kanon pane, as SVG: the hero beside a chat, the start card alone, and one gone memory opened, its text under it.
 
     The pane is a terminal UI and pyte cannot run it, so these two are drawn
     by pane-svg.ts instead, from the pane's own layout() over the JSON the
     real CLI printed. The brief runs first, as the SessionStart hook would,
     so the steering cache the model reads is the one a session would have;
-    its first line heads the chat column. The model's paths are already
+    the start card it leaves for the mod heads the chat column. The model's paths are already
     short (root-relative or `~/`), and its realpaths are never drawn.
     """
     import json
     home, repo, claude = plant("pane")
     record(home, loaded_session(repo))
     pane_session(home, repo, claude)
-    hook = json.loads(run_cli(["brief", "--hook", "--session", "demo", "--cwd", str(repo)], home, claude, False))
-    brief = home / "brief.txt"
-    brief.write_text(hook["hookSpecificOutput"]["additionalContext"])
+    card = start_card(home, repo, claude)
     model = home / "model.json"
     model.write_bytes(run_cli(["model", "--json", "--session", "demo", "--cwd", str(repo)], home, claude, False))
     gone = next(i["real"] for i in json.loads(model.read_text())["memory"]
                 if (i["verdict"] or {}).get("level") == "gone")
-    pane_svg(model, ASSETS / "pane.svg", "--columns", "96", "--rows", "29", "--chat", str(brief))
+    pane_svg(model, ASSETS / "pane.svg", "--columns", "96", "--rows", "29", "--chat", str(card))
+    pane_svg(model, ASSETS / "start.svg", "--start", str(card))
     # The detail shows the memory's text under its details, as the pane reads it: from `kanon show`.
     shown = home / "show.json"
     shown.write_bytes(run_cli(["show", "--cwd", str(repo), "--path", gone], home, claude, False))
