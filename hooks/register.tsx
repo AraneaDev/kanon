@@ -8,6 +8,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { chooseForPane } from './kit/colours'
 import { frameOf, readLook } from './kit/look'
+import type { LookPort } from './kit/look'
 import { layout } from './lib/layout'
 import { asCard } from './lib/start'
 import type { Action } from './lib/types'
@@ -22,13 +23,41 @@ import { mod, PANE, paneClosed } from './mod/state'
 const DEFAULT_ROWS = 40
 
 /**
+ * What the look is read from. An older Claude Code refuses a module that hands
+ * `$` itself to an imported function, and one that reads a variable by a name
+ * it cannot list, so each call is spelled out here.
+ */
+const lookPort = ($: EngineInterface): LookPort => ({
+  config: { list: () => $.config.list() },
+  env: {
+    get: async (name: string) => {
+      switch (name) {
+        case 'COLORTERM':
+          return $.env.get('COLORTERM')
+        case 'TERM':
+          return $.env.get('TERM')
+        case 'WT_SESSION':
+          return $.env.get('WT_SESSION')
+        case 'TMUX':
+          return $.env.get('TMUX')
+        case 'CLAUDE_CODE_TMUX_TRUECOLOR':
+          return $.env.get('CLAUDE_CODE_TMUX_TRUECOLOR')
+        default:
+          return undefined
+      }
+    },
+  },
+  session: { version: () => $.session.version() },
+})
+
+/**
  * The engine as the mod's modules reach it, from this dispatch's `$`. The
  * engine follows `$` only into functions of this file, so every call the
  * modules make is spelled out once here.
  */
 function portOf($: EngineInterface): Port {
   return {
-    look: () => readLook($),
+    look: () => readLook(lookPort($)),
     clock: { after: (ms, run) => $.clock.after(ms, run), every: (ms, run) => $.clock.every(ms, run) },
     ui: {
       open: args => $.ui.open(args),
@@ -150,7 +179,7 @@ export const register: Register = on => {
     const isPinned = frameOf(e.surface, e.props, 1).height !== null
     // What `n`, `p` and the wheel page by, and what a preview's read is chosen at: the size this render lays out for.
     mod.drawn = { columns, rows, isPinned, isTerminal }
-    const style = { columns, set: chooseForPane({ theme: mod.look.theme, surface: e.surface, depth: mod.look.depth }), mono: !isTerminal }
+    const style = { columns, set: chooseForPane({ theme: mod.look.theme, surface: e.surface, depth: mod.look.depth }), mono: !isTerminal && mod.look.canScroll }
     const { ring, marked } = mod.focus
     const frame = {
       view: mod.view,
