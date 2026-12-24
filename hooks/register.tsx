@@ -6,17 +6,49 @@
  */
 import type { EngineInterface, Register } from 'claude-code'
 
+import { chooseForPane } from './kit/colours'
+import { frameOf, readLook } from './kit/look'
+import type { LookPort } from './kit/look'
 import { layout } from './lib/layout'
+import { asCard } from './lib/start'
 import type { Action } from './lib/types'
 import { reportText } from './mod/cli'
 import { drawRows } from './mod/draw'
 import type { Port } from './mod/port'
-import { act, adoptOpenPane, endTurn, openPane, scrollContent, startRegistration, textFor, toggle } from './mod/session'
-import { asCard, claimStart, drawStart, showStart } from './mod/start'
+import { act, adoptOpenPane, endTurn, focused, openPane, scrollContent, startRegistration, textFor, toggle } from './mod/session'
+import { claimStart, drawStart, showStart } from './mod/start'
 import { mod, PANE, paneClosed } from './mod/state'
 
 /** The pane's height when the surface names none. */
 const DEFAULT_ROWS = 40
+
+/**
+ * What the look is read from. An older Claude Code refuses a module that hands
+ * `$` itself to an imported function, and one that reads a variable by a name
+ * it cannot list, so each call is spelled out here.
+ */
+const lookPort = ($: EngineInterface): LookPort => ({
+  config: { list: () => $.config.list() },
+  env: {
+    get: async (name: string) => {
+      switch (name) {
+        case 'COLORTERM':
+          return $.env.get('COLORTERM')
+        case 'TERM':
+          return $.env.get('TERM')
+        case 'WT_SESSION':
+          return $.env.get('WT_SESSION')
+        case 'TMUX':
+          return $.env.get('TMUX')
+        case 'CLAUDE_CODE_TMUX_TRUECOLOR':
+          return $.env.get('CLAUDE_CODE_TMUX_TRUECOLOR')
+        default:
+          return undefined
+      }
+    },
+  },
+  session: { version: () => $.session.version() },
+})
 
 /**
  * The engine as the mod's modules reach it, from this dispatch's `$`. The
@@ -25,12 +57,21 @@ const DEFAULT_ROWS = 40
  */
 function portOf($: EngineInterface): Port {
   return {
+    look: () => readLook(lookPort($)),
     clock: { after: (ms, run) => $.clock.after(ms, run), every: (ms, run) => $.clock.every(ms, run) },
     ui: {
       open: args => $.ui.open(args),
       close: args => $.ui.close(args),
       panes: () => $.ui.panes(),
       invalidate: event => $.ui.invalidate(event),
+      // An older Claude Code may not have it: the person tabs there.
+      focus: async key => {
+        try {
+          return (await $.ui.focus({ requestId: 'kanon', key })).deny === undefined
+        } catch {
+          return false
+        }
+      },
       log: (text, options) => $.ui.log(text, options),
       toast: text => void $.ui.toast(text),
     },
@@ -55,6 +96,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     // A refused registration (no session bound yet, after a hot reload) is retried on the clock; the hook goes on regardless.
     const io = portOf($)
+    mod.look = await io.look()
     await startRegistration(io).catch(() => undefined)
     // A pane left on screen across a hot reload reads the model now, not at the next turn's end.
     await adoptOpenPane(io).catch(() => undefined)
@@ -75,7 +117,7 @@ export const register: Register = on => {
   on('ui.render', { plugin: 'kanon', component: 'start' }, ($, e, next) => {
     const card = asCard(e.props.data)
     if (card === null || e.surface !== 'terminal') return next(e)
-    return drawStart($.ui.resolve(e), card, e.viewport?.columns ?? 80, () => void openPane(portOf($)).catch(() => undefined))
+    return drawStart($.ui.resolve(e), card, e.viewport?.columns ?? 80, chooseForPane({ theme: mod.look.theme, surface: e.surface, depth: mod.look.depth }), () => void openPane(portOf($)).catch(() => undefined))
   }).catch(($, e, next) => next(e))
 
   // Where the session draws nowhere (`claude -p`, the SDK) there is no pane to toggle: the report is the answer.
@@ -109,22 +151,45 @@ export const register: Register = on => {
     return {}
   }).catch(($, e, next) => (next.called ? {} : next(e)))
 
+  // Which row to light. A person's move names the element, a `$.ui.focus` call may name it `key`,
+  // and focus can also land on something the engine drew, which has no address.
+  on('ui.focus', { requestId: 'kanon' }, async ($, e, next) => {
+    const done = await next(e)
+    if (done.deny === undefined) focused(portOf($), e.element ?? (e as { key?: string }).key ?? null)
+    return done
+  })
+
+  // A theme picked while the pane is open.
+  on('config.set', { key: 'theme' }, async ($, e, next) => {
+    const done = await next(e)
+    if (done.deny === undefined && typeof done.value === 'string') {
+      mod.look = { ...mod.look, theme: done.value }
+      $.ui.invalidate('ui.render')
+    }
+    return done
+  })
+
   // The literal is PANE: the validator reads a matcher only when it is spelled out.
   on('ui.render', { component: 'Pane', requestId: 'kanon' }, async ($, e) => {
     const io = portOf($)
-    const onAction = (action: Action) => void act(io, action).catch(() => undefined)
+    const onAction = (action: Action, key: string) => void act(io, action, key).catch(() => undefined)
     const columns = e.props.bodyColumns
-    const rows = e.props.scroll.bodyRows ?? DEFAULT_ROWS
+    const isTerminal = e.surface === 'terminal'
+    const rows = e.props.scroll.bodyRows || DEFAULT_ROWS
+    const isPinned = frameOf(e.surface, e.props, 1).height !== null
     // What `n`, `p` and the wheel page by, and what a preview's read is chosen at: the size this render lays out for.
-    mod.drawn = { columns, rows }
+    mod.drawn = { columns, rows, isPinned, isTerminal }
+    const style = { columns, set: chooseForPane({ theme: mod.look.theme, surface: e.surface, depth: mod.look.depth }), mono: !isTerminal && mod.look.canScroll }
+    const { ring, marked } = mod.focus
     const frame = {
       view: mod.view,
-      columns,
-      rows,
+      ...mod.drawn,
+      ring,
+      marked,
       feedback: mod.feedback,
       frame: mod.frame,
       // The text of what this frame shows details of, only ever that item's; a read is asked for when it is not held.
-      content: textFor(io, { status: mod.status, view: mod.view, columns }),
+      content: textFor(io, { status: mod.status, view: mod.view, columns, marked }),
       // A hotkey works only while the pane holds the keyboard; the footer says when it does not.
       focused: e.props.isFocused,
     }
@@ -132,10 +197,10 @@ export const register: Register = on => {
     // render draws nothing at all. The error view says so instead, and its
     // retry reads the model again.
     try {
-      return drawRows($.ui.resolve(e), layout({ ...frame, status: mod.status }), e.props.bodyColumns, onAction)
+      return drawRows($.ui.resolve(e), layout({ ...frame, status: mod.status }), style, onAction)
     } catch {
       const failed = layout({ ...frame, status: { kind: 'error', reason: 'kanon could not draw the pane' } })
-      return drawRows($.ui.resolve(e), failed, e.props.bodyColumns, onAction)
+      return drawRows($.ui.resolve(e), failed, style, onAction)
     }
   })
 }

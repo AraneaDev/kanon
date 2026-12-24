@@ -11,7 +11,7 @@
 [![Release](https://img.shields.io/github/v/release/AraneaDev/kanon?label=release)](https://github.com/AraneaDev/kanon/releases)
 [![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/kanon)
 [![CI](https://img.shields.io/github/actions/workflow/status/AraneaDev/kanon/ci.yml?label=CI)](https://github.com/AraneaDev/kanon/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-994%20passing-2b8a3e)](test/)
+[![Tests](https://img.shields.io/badge/tests-969%20passing-2b8a3e)](test/)
 [![License](https://img.shields.io/github/license/AraneaDev/kanon?label=license&color=yellow)](./LICENSE)
 [![Language](https://img.shields.io/github/languages/top/AraneaDev/kanon)](https://github.com/AraneaDev/kanon)
 [![Last commit](https://img.shields.io/github/last-commit/AraneaDev/kanon?label=last%20commit)](https://github.com/AraneaDev/kanon/commits/main)
@@ -23,7 +23,10 @@
 
 Kanon shows which instructions Claude Code loaded for a session, where they came from and what changed on disk. Check a surprising rule against the file that supplied it.
 
-![A session with its instruction files and memory checks](docs/media/pane.svg)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/media/pane-light.svg">
+  <img src="docs/media/pane.svg" alt="A session with its instruction files and memory checks">
+</picture>
 
 ## Install
 

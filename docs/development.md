@@ -33,5 +33,4 @@ and no terminal emulator can capture it. The pane shot claims a start, runs `kan
 the planted session, then `tools/screenshots/pane-svg.ts` lays that model out with the pane's own
 `layout()` and writes each row as SVG text. Every row in the pane is one `layout()` returned. The chat
 column in the hero image has the one scripted part, the exchange under the start card. The card's words
-are the ones the brief left for it; its layout is repeated from `hooks/mod/start.tsx`, so change the two
-together.
+are the ones the brief left for it, laid out by `startRows()` from `hooks/lib/start.ts`.

@@ -10,7 +10,8 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "check": "bun run typecheck && bun run test"
+    "check:kit": "node scripts/check-ui-kit.mjs hooks/kit",
+    "check": "bun run check:kit && bun run typecheck && bun run test"
   },
   "devDependencies": {
     "@types/bun": "latest",

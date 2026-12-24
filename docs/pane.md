@@ -3,37 +3,42 @@
 ## The Kanon pane
 
 `/kanon` opens the Kanon pane beside the chat, and `/kanon` again closes it. The pane never opens by
-itself: it opens when you run the command or press **Open** on the start card, and it does not remember
+itself: it opens when you run the command or press **open the pane** on the start card, and it does not remember
 having been open. Where nothing
 can draw, as in `claude -p` or the SDK, `/kanon` prints the report instead. Desktop sessions that run
 in WSL load no plugins, so the pane is not there either.
 
-The pane groups what steers the session: Instructions, Memory, Hooks, Skills and Compaction.
-Memory ends with the memory each subagent keeps. Hooks lists every hook configured for the session
-and Skills every skill you can invoke, both in scope order (managed, user, project, local, then each
-plugin), with where each comes from in the first column. A hook that added text carries how many
-times and how many characters; a skill this run used is marked `invoked`. Four glyphs carry the
-findings:
+The header names the project, says whether the list was observed or predicted, and counts what needs a
+look. Four tiles count the instruction files, memories, hooks and skills. Under them the pane groups
+what steers the session: Instructions, Memory, Hooks, Skills and Compaction. A group with nothing in
+it is left out, and in a low pane the tiles go first. Memory ends with the memory each subagent keeps.
+Hooks lists every hook configured for the session and Skills every skill you can invoke, both in scope
+order (managed, user, project, local, then each plugin), with where each comes from in the last column.
+A hook that added text carries how many times and how many characters; a skill this run used is marked
+`invoked`. Three signs carry the findings:
 
-| Glyph | Meaning |
+| Sign | Meaning |
 | --- | --- |
-| `▲` | gone |
-| `≈` | may be stale |
-| `!` | foreign |
-| `✓` | acknowledged |
+| `✕` | foreign |
+| `▲` | gone, or may be stale: the State column says which |
+| `●` | nothing to look at, or acknowledged |
 
 Each file name is a button that opens it in place, and so are a hook's event and a skill's name.
-A card too long for its share of the pane ends in `n more ↓`, which opens that card on its own, full
+A list too long for its share of the pane ends in `n more ↓`, which opens that list on its own, full
 height: the wheel and `n` and `p` scroll its rows, and `b` goes back. A file opened from there comes
-back to the card on `b`, where you left it. `tab` moves between the buttons and `enter` opens the one you are on; the footer always
+back to the list on `b`, where you left it. `tab` moves between the buttons and `enter` opens the one you are on; the footer always
 lists the keys that work. An opened item shows its details at the top (path, origin, reason, verdict,
 evidence and state; for a hook where it comes from, its command, the file it is set in, and what it
 injected) and its text under them: the file itself, or the most recent of the hook's injections.
 When the text is longer than the room left, `n` and `p` page it forward and back and the mouse wheel
 scrolls it, while the details stay where they are. `b` goes back to the list. The other keys are `o`
-(on a wide terminal, open the previewed item), `a` (acknowledge a flagged item, the same record
-`kanon ack` writes) and `r` (retry). On a terminal wider than 130 columns the previewed item sits
-beside the list, its details and the first lines of its text. The pane refreshes when a turn ends.
+(in a wide pane, open the previewed item), `a` (acknowledge a flagged item, the same record
+`kanon ack` writes) and `r` (retry). A pane of more than 130 columns previews an
+item beside the list, its details and the first lines of its text: the one the keyboard was on last, or
+the first flagged one. The pane refreshes when a turn ends.
+
+In a terminal with true colour, Claude Code's dark and light themes give the pane the AraneaDev
+colours. Any other theme, tmux and the desktop app use the colours of Claude Code itself.
 
 The keys work only while the pane has the keyboard. Escape, or a click in the prompt, gives the
 keyboard back to the prompt, and a `b` typed then goes into your message instead. The footer says
@@ -41,7 +46,7 @@ keyboard back to the prompt, and a `b` typed then goes into your message instead
 keyboard back.
 
 <p align="center">
-  <img src="./media/pane-detail.svg" alt="The Kanon pane with one memory opened in place: release-flow.md, marked gone. It shows the path, the origin user, the reason not observed, the evidence that it names scripts/release.sh which no longer exists, and the state not acknowledged. Under a rule follows the memory's text, one line telling Claude to cut a release with scripts/release.sh. The footer offers a: acknowledge and b: back" width="640">
+  <img src="./media/pane-detail.svg" alt="The Kanon pane with one memory opened in place: release-flow.md, marked gone. It shows the path, the origin user, the reason not observed, the evidence that it names scripts/release.sh which no longer exists, and the state not acknowledged. Under it, headed Contents, follows the memory's text, one line telling Claude to cut a release with scripts/release.sh. The footer offers a: acknowledge and b: back" width="640">
 </p>
 
 The pane runs `kanon model --json` and lays out what comes back, so it never re-implements Kanon.
@@ -75,7 +80,7 @@ KANON  ! 2 items need a look
   /kanon for details
 ```
 
-Where Claude Code can draw it, that message is a card instead. Its **Open** button opens the pane:
+Where Claude Code can draw it, that message is a card instead. Its **open the pane** button opens the pane:
 
 <p align="center">
   <img src="./media/start.svg" alt="The Kanon start card: 1 item needs a look. The memory release-flow.md is marked gone because it names scripts/release.sh, which no longer exists. Below it the number of files per origin and an Open button" width="560">

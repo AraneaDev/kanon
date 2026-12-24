@@ -1,51 +1,274 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="671" viewBox="0 0 1300 671" font-family="ui-monospace, SFMono-Regular, &#34;SF Mono&#34;, Menlo, Consolas, &#34;DejaVu Sans Mono&#34;, monospace" font-size="13">
-  <rect width="1300" height="671" rx="8" fill="#10151d"/>
-  <text x="22" y="55" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#ece5d5" font-weight="bold">KANON</tspan><tspan fill="#b8c0cb">                                </tspan><tspan fill="#d8a13f">1 item needs a look</tspan></text>
-  <text x="22" y="74" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan></text>
-  <text x="22" y="93" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#d8a13f">● gone      </tspan><tspan fill="#ece5d5">~/.claude/projects/-home-yo…/release-flow.md</tspan></text>
-  <text x="22" y="112" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">            </tspan><tspan fill="#63707f">names scripts/release.sh, which no longer</tspan></text>
-  <text x="22" y="131" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">            </tspan><tspan fill="#63707f">exists</tspan></text>
-  <text x="22" y="150" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan></text>
-  <text x="22" y="169" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#63707f">4 project   1 user</tspan><tspan fill="#b8c0cb">                              </tspan><tspan fill="#ece5d5">[ Open ]</tspan></text>
-  <text x="22" y="245" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan><tspan fill="#63707f">cut a release</tspan></text>
-  <text x="22" y="283" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Before I follow memory/release-flow.md: it names</tspan></text>
-  <text x="22" y="302" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">scripts/release.sh, which no longer exists. Does it still</tspan></text>
-  <text x="22" y="321" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">hold?</tspan></text>
-  <text x="22" y="359" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan><tspan fill="#63707f">no, we use release-please now</tspan></text>
-  <text x="22" y="397" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Then I'll update that memory to say releases go through</tspan></text>
-  <text x="22" y="416" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">release-please, and drop the script.</tspan></text>
-  <text x="529" y="36" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="55" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Instructions</tspan><tspan fill="#63707f"> · 8</tspan><tspan fill="#3a4553"> ───────────────────────────────────────────────────────────</tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#cf6a63">! </tspan><tspan fill="#ece5d5">1</tspan><tspan fill="#63707f"> foreign</tspan><tspan fill="#3a4553"> ──</tspan></text>
-  <text x="529" y="74" xml:space="preserve"><tspan fill="#b8c0cb">                                                                                                </tspan></text>
-  <text x="529" y="93" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#cf6a63">! </tspan><tspan fill="#63707f">foreign  </tspan><tspan fill="#63707f">vendor/phpstan/</tspan><tspan fill="#b8c0cb">CLAUDE.md</tspan><tspan fill="#b8c0cb">                                                        </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="112" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">user     </tspan><tspan fill="#63707f">~/.claude/rules/</tspan><tspan fill="#b8c0cb">style.md</tspan><tspan fill="#b8c0cb">                                                        </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="131" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">project  </tspan><tspan fill="#b8c0cb">CLAUDE.md</tspan><tspan fill="#b8c0cb">                                                                       </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="150" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">project  </tspan><tspan fill="#63707f">.claude/rules/</tspan><tspan fill="#b8c0cb">style.md</tspan><tspan fill="#b8c0cb">                                                          </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="169" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">   </tspan><tspan fill="#63707f">4 more ↓</tspan><tspan fill="#b8c0cb">                                                                                  </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="188" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="207" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Memory</tspan><tspan fill="#63707f"> · 4</tspan><tspan fill="#3a4553"> ────────────────────────────────────────────────────────</tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#d8a13f">▲ </tspan><tspan fill="#ece5d5">1</tspan><tspan fill="#63707f"> gone</tspan><tspan fill="#63707f"> · </tspan><tspan fill="#d8a13f">≈ </tspan><tspan fill="#ece5d5">1</tspan><tspan fill="#63707f"> stale</tspan><tspan fill="#3a4553"> ──</tspan></text>
-  <text x="529" y="226" xml:space="preserve"><tspan fill="#b8c0cb">                                                                                                </tspan></text>
-  <text x="529" y="245" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#d8a13f">≈ </tspan><tspan fill="#63707f">~/.claude/projects/-home-you-project/memory/</tspan><tspan fill="#b8c0cb">config.md</tspan><tspan fill="#b8c0cb">                                    </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="264" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#d8a13f">▲ </tspan><tspan fill="#63707f">~/.claude/projects/-home-you-project/memory/</tspan><tspan fill="#b8c0cb">release-flow.md</tspan><tspan fill="#b8c0cb">                              </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="283" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">~/.claude/projects/-home-you-project/memory/</tspan><tspan fill="#b8c0cb">MEMORY.md</tspan><tspan fill="#b8c0cb">                                    </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="302" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">reviewer · project  </tspan><tspan fill="#63707f">.claude/agent-memory/reviewer/</tspan><tspan fill="#b8c0cb">MEMORY.md</tspan><tspan fill="#b8c0cb">                              </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="321" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="340" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Hooks</tspan><tspan fill="#63707f"> · 3</tspan><tspan fill="#3a4553"> ───────────────────────────────────────────────────────────────────────────────</tspan><tspan fill="#3a4553">──</tspan></text>
-  <text x="529" y="359" xml:space="preserve"><tspan fill="#b8c0cb">                                                                                                </tspan></text>
-  <text x="529" y="378" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">user            </tspan><tspan fill="#b8c0cb">Stop</tspan><tspan fill="#b8c0cb">              </tspan><tspan fill="#b8c0cb">               </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#63707f">~/.claude/hooks/notify.sh</tspan><tspan fill="#b8c0cb">               </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="397" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">example-plugin  </tspan><tspan fill="#b8c0cb">SessionStart</tspan><tspan fill="#b8c0cb">      </tspan><tspan fill="#63707f">×1   </tspan><tspan fill="#ece5d5">3.0k</tspan><tspan fill="#63707f"> chars</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#63707f">hooks/session-start</tspan><tspan fill="#b8c0cb">                     </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="416" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">unattributed    </tspan><tspan fill="#b8c0cb">UserPromptSubmit</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#63707f">×12  </tspan><tspan fill="#ece5d5">624</tspan><tspan fill="#63707f"> chars </tspan><tspan fill="#b8c0cb">                                          </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="435" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="454" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Skills</tspan><tspan fill="#63707f"> · 2</tspan><tspan fill="#3a4553"> ──────────────────────────────────────────────────────────────────────────────</tspan><tspan fill="#3a4553">──</tspan></text>
-  <text x="529" y="473" xml:space="preserve"><tspan fill="#b8c0cb">                                                                                                </tspan></text>
-  <text x="529" y="492" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">user            </tspan><tspan fill="#b8c0cb">house-style</tspan><tspan fill="#b8c0cb">                                                                </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="511" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">example-plugin  </tspan><tspan fill="#b8c0cb">example-plugin:brainstorming</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#9a8fd0">invoked</tspan><tspan fill="#b8c0cb">                                      </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="530" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="549" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Compaction</tspan><tspan fill="#3a4553"> ───────────────────────────────────────────────────────────────────────────</tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#ece5d5">0</tspan><tspan fill="#3a4553"> ──</tspan></text>
-  <text x="529" y="568" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0">tab</tspan><tspan fill="#b8c0cb">: move</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#9a8fd0">enter</tspan><tspan fill="#b8c0cb">: open</tspan><tspan fill="#b8c0cb">                                                                </tspan><tspan fill="#63707f">observed </tspan></text>
-  <rect x="25.9" y="31.5" width="475.8" height="152" rx="7" fill="none" stroke="#d8a13f"/>
-  <line x1="517.3" y1="22" x2="517.3" y2="574" stroke="#3a4553" stroke-width="1"/>
-  <rect x="22" y="578" width="1255.8" height="38" rx="6" fill="none" stroke="#3a4553"/>
-  <text x="29.8" y="606" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan></text>
-  <text x="29.8" y="644" xml:space="preserve"><tspan fill="#63707f">? for shortcuts</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1331" height="956" viewBox="0 0 1331 956" font-family="ui-monospace, SFMono-Regular, &#34;SF Mono&#34;, Menlo, Consolas, &#34;DejaVu Sans Mono&#34;, monospace" font-size="13">
+  <rect width="1331" height="956" rx="8" fill="#10151d"/>
+  <rect x="22" y="23" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="23" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="23" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="23" width="460.2" height="19" fill="#191d26"/>
+  <text x="22" y="36" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                           </tspan></text>
+  <rect x="22" y="42" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="42" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="42" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="42" width="15.6" height="19" fill="#191d26"/>
+  <rect x="61" y="42" width="15.6" height="19" fill="#191d26"/>
+  <rect x="76.6" y="42" width="39" height="19" fill="#191d26"/>
+  <rect x="115.6" y="42" width="210.6" height="19" fill="#191d26"/>
+  <rect x="326.2" y="42" width="163.79999999999998" height="19" fill="#191d26"/>
+  <rect x="490" y="42" width="15.6" height="19" fill="#191d26"/>
+  <text x="22" y="55" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">規</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6" font-weight="bold">kanon</tspan><tspan fill="#b8c0cb">                           </tspan><tspan fill="#e5c07b">▲ 1 item needs a look</tspan><tspan fill="#b8c0cb">  </tspan></text>
+  <rect x="22" y="61" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="61" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="61" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="61" width="460.2" height="19" fill="#191d26"/>
+  <text x="22" y="74" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                           </tspan></text>
+  <rect x="22" y="80" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="80" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="80" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="80" width="85.8" height="19" fill="#191d26"/>
+  <rect x="131.2" y="80" width="226.2" height="19" fill="#191d26"/>
+  <rect x="357.4" y="80" width="117" height="19" fill="#191d26"/>
+  <rect x="474.4" y="80" width="31.2" height="19" fill="#191d26"/>
+  <text x="22" y="93" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b">▲ gone     </tspan><tspan fill="#8b96a6">~/…/-home-you-project/memory/</tspan><tspan fill="#edf3f6">release-flow.md</tspan><tspan fill="#b8c0cb">    </tspan></text>
+  <rect x="22" y="99" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="99" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="99" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="99" width="85.8" height="19" fill="#191d26"/>
+  <rect x="131.2" y="99" width="358.8" height="19" fill="#191d26"/>
+  <rect x="490" y="99" width="15.6" height="19" fill="#191d26"/>
+  <text x="22" y="112" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">           </tspan><tspan fill="#8b96a6">names scripts/release.sh, which no longer exi…</tspan><tspan fill="#b8c0cb">  </tspan></text>
+  <rect x="22" y="118" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="118" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="118" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="118" width="460.2" height="19" fill="#191d26"/>
+  <text x="22" y="131" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                           </tspan></text>
+  <rect x="22" y="137" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="137" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="137" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="137" width="140.4" height="19" fill="#191d26"/>
+  <rect x="185.79999999999998" y="137" width="202.79999999999998" height="19" fill="#191d26"/>
+  <rect x="388.59999999999997" y="137" width="101.39999999999999" height="19" fill="#191d26"/>
+  <rect x="490" y="137" width="15.6" height="19" fill="#191d26"/>
+  <text x="22" y="150" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">4 project   1 user</tspan><tspan fill="#b8c0cb">                          </tspan><tspan fill="#3bff9e">open the pane</tspan><tspan fill="#b8c0cb">  </tspan></text>
+  <rect x="22" y="156" width="7.8" height="19" fill="#191d26"/>
+  <rect x="22" y="156" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="29.8" y="156" width="15.6" height="19" fill="#191d26"/>
+  <rect x="45.4" y="156" width="460.2" height="19" fill="#191d26"/>
+  <text x="22" y="169" xml:space="preserve"><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb">                                                           </tspan></text>
+  <text x="22" y="226" xml:space="preserve"><tspan fill="#8b96a6">&gt; </tspan><tspan fill="#8b96a6">cut a release</tspan></text>
+  <text x="22" y="264" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Before I follow memory/release-flow.md: it names</tspan></text>
+  <text x="22" y="283" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">scripts/release.sh, which no longer exists. Does it still</tspan></text>
+  <text x="22" y="302" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">hold?</tspan></text>
+  <text x="22" y="340" xml:space="preserve"><tspan fill="#8b96a6">&gt; </tspan><tspan fill="#8b96a6">no, we use release-please now</tspan></text>
+  <text x="22" y="378" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Then I'll update that memory to say releases go through</tspan></text>
+  <text x="22" y="397" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">release-please, and drop the script.</tspan></text>
+  <text x="529" y="36" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">規</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6" font-weight="bold">kanon</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">project · observed</tspan><tspan fill="#b8c0cb">                                                    </tspan><tspan fill="#e5c07b">▲ 3 need a look</tspan></text>
+  <text x="529" y="55" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <rect x="544.6" y="61" width="7.8" height="19" fill="#191d26"/>
+  <rect x="544.6" y="61" width="1.95" height="19" fill="#ff6b80"/>
+  <rect x="552.4" y="61" width="15.6" height="19" fill="#191d26"/>
+  <rect x="568" y="61" width="156" height="19" fill="#191d26"/>
+  <rect x="739.6" y="61" width="7.8" height="19" fill="#191d26"/>
+  <rect x="739.6" y="61" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="747.4" y="61" width="15.6" height="19" fill="#191d26"/>
+  <rect x="763" y="61" width="156" height="19" fill="#191d26"/>
+  <rect x="934.6" y="61" width="7.8" height="19" fill="#191d26"/>
+  <rect x="934.6" y="61" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="942.4" y="61" width="15.6" height="19" fill="#191d26"/>
+  <rect x="958" y="61" width="148.2" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="61" width="7.8" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="61" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="1129.6" y="61" width="15.6" height="19" fill="#191d26"/>
+  <rect x="1145.2" y="61" width="148.2" height="19" fill="#191d26"/>
+  <text x="529" y="74" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#ff6b80"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                    </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                    </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                   </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                   </tspan></text>
+  <rect x="544.6" y="80" width="7.8" height="19" fill="#191d26"/>
+  <rect x="544.6" y="80" width="1.95" height="19" fill="#ff6b80"/>
+  <rect x="552.4" y="80" width="15.6" height="19" fill="#191d26"/>
+  <rect x="568" y="80" width="156" height="19" fill="#191d26"/>
+  <rect x="739.6" y="80" width="7.8" height="19" fill="#191d26"/>
+  <rect x="739.6" y="80" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="747.4" y="80" width="15.6" height="19" fill="#191d26"/>
+  <rect x="763" y="80" width="156" height="19" fill="#191d26"/>
+  <rect x="934.6" y="80" width="7.8" height="19" fill="#191d26"/>
+  <rect x="934.6" y="80" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="942.4" y="80" width="15.6" height="19" fill="#191d26"/>
+  <rect x="958" y="80" width="148.2" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="80" width="7.8" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="80" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="1129.6" y="80" width="15.6" height="19" fill="#191d26"/>
+  <rect x="1145.2" y="80" width="148.2" height="19" fill="#191d26"/>
+  <text x="529" y="93" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#ff6b80"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">INSTRUCTIONS        </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">MEMORY              </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">HOOKS              </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">SKILLS             </tspan></text>
+  <rect x="544.6" y="99" width="7.8" height="19" fill="#191d26"/>
+  <rect x="544.6" y="99" width="1.95" height="19" fill="#ff6b80"/>
+  <rect x="552.4" y="99" width="15.6" height="19" fill="#191d26"/>
+  <rect x="568" y="99" width="156" height="19" fill="#191d26"/>
+  <rect x="739.6" y="99" width="7.8" height="19" fill="#191d26"/>
+  <rect x="739.6" y="99" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="747.4" y="99" width="15.6" height="19" fill="#191d26"/>
+  <rect x="763" y="99" width="156" height="19" fill="#191d26"/>
+  <rect x="934.6" y="99" width="7.8" height="19" fill="#191d26"/>
+  <rect x="934.6" y="99" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="942.4" y="99" width="15.6" height="19" fill="#191d26"/>
+  <rect x="958" y="99" width="148.2" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="99" width="7.8" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="99" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="1129.6" y="99" width="15.6" height="19" fill="#191d26"/>
+  <rect x="1145.2" y="99" width="148.2" height="19" fill="#191d26"/>
+  <text x="529" y="112" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#ff6b80"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                    </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                    </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                   </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                   </tspan></text>
+  <rect x="544.6" y="118" width="7.8" height="19" fill="#191d26"/>
+  <rect x="544.6" y="118" width="1.95" height="19" fill="#ff6b80"/>
+  <rect x="552.4" y="118" width="15.6" height="19" fill="#191d26"/>
+  <rect x="568" y="118" width="156" height="19" fill="#191d26"/>
+  <rect x="739.6" y="118" width="7.8" height="19" fill="#191d26"/>
+  <rect x="739.6" y="118" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="747.4" y="118" width="15.6" height="19" fill="#191d26"/>
+  <rect x="763" y="118" width="156" height="19" fill="#191d26"/>
+  <rect x="934.6" y="118" width="7.8" height="19" fill="#191d26"/>
+  <rect x="934.6" y="118" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="942.4" y="118" width="15.6" height="19" fill="#191d26"/>
+  <rect x="958" y="118" width="148.2" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="118" width="7.8" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="118" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="1129.6" y="118" width="15.6" height="19" fill="#191d26"/>
+  <rect x="1145.2" y="118" width="148.2" height="19" fill="#191d26"/>
+  <text x="529" y="131" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#ff6b80"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6" font-weight="bold">8                   </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6" font-weight="bold">4                   </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6" font-weight="bold">3                  </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6" font-weight="bold">2                  </tspan></text>
+  <rect x="544.6" y="137" width="7.8" height="19" fill="#191d26"/>
+  <rect x="544.6" y="137" width="1.95" height="19" fill="#ff6b80"/>
+  <rect x="552.4" y="137" width="15.6" height="19" fill="#191d26"/>
+  <rect x="568" y="137" width="156" height="19" fill="#191d26"/>
+  <rect x="739.6" y="137" width="7.8" height="19" fill="#191d26"/>
+  <rect x="739.6" y="137" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="747.4" y="137" width="15.6" height="19" fill="#191d26"/>
+  <rect x="763" y="137" width="156" height="19" fill="#191d26"/>
+  <rect x="934.6" y="137" width="7.8" height="19" fill="#191d26"/>
+  <rect x="934.6" y="137" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="942.4" y="137" width="15.6" height="19" fill="#191d26"/>
+  <rect x="958" y="137" width="148.2" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="137" width="7.8" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="137" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="1129.6" y="137" width="15.6" height="19" fill="#191d26"/>
+  <rect x="1145.2" y="137" width="148.2" height="19" fill="#191d26"/>
+  <text x="529" y="150" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#ff6b80"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">1 foreign           </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">1 stale · 1 gone    </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">2 added text       </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">1 invoked          </tspan></text>
+  <rect x="544.6" y="156" width="7.8" height="19" fill="#191d26"/>
+  <rect x="544.6" y="156" width="1.95" height="19" fill="#ff6b80"/>
+  <rect x="552.4" y="156" width="15.6" height="19" fill="#191d26"/>
+  <rect x="568" y="156" width="156" height="19" fill="#191d26"/>
+  <rect x="739.6" y="156" width="7.8" height="19" fill="#191d26"/>
+  <rect x="739.6" y="156" width="1.95" height="19" fill="#e5c07b"/>
+  <rect x="747.4" y="156" width="15.6" height="19" fill="#191d26"/>
+  <rect x="763" y="156" width="156" height="19" fill="#191d26"/>
+  <rect x="934.6" y="156" width="7.8" height="19" fill="#191d26"/>
+  <rect x="934.6" y="156" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="942.4" y="156" width="15.6" height="19" fill="#191d26"/>
+  <rect x="958" y="156" width="148.2" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="156" width="7.8" height="19" fill="#191d26"/>
+  <rect x="1121.8" y="156" width="1.95" height="19" fill="#b8a8ff"/>
+  <rect x="1129.6" y="156" width="15.6" height="19" fill="#191d26"/>
+  <rect x="1145.2" y="156" width="148.2" height="19" fill="#191d26"/>
+  <text x="529" y="169" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#ff6b80"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                    </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                    </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                   </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#8b96a6">                   </tspan></text>
+  <text x="529" y="188" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="207" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff" font-weight="bold">INSTRUCTIONS</tspan><tspan fill="#8b96a6">  8 files</tspan><tspan fill="#b8c0cb">                                                            </tspan><tspan fill="#b8a8ff" font-weight="bold">     FROM</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="226" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="245" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#ff6b80">✕ </tspan><tspan fill="#8b96a6">vendor/phpstan/</tspan><tspan fill="#edf3f6">CLAUDE.md</tspan><tspan fill="#b8c0cb">                                                       </tspan><tspan fill="#ff6b80">  foreign</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="251" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="251" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="251" width="15.6" height="19" fill="#15181d"/>
+  <rect x="583.6" y="251" width="124.8" height="19" fill="#15181d"/>
+  <rect x="708.4" y="251" width="62.4" height="19" fill="#15181d"/>
+  <rect x="770.8" y="251" width="429" height="19" fill="#15181d"/>
+  <rect x="1199.8" y="251" width="70.2" height="19" fill="#15181d"/>
+  <rect x="1270" y="251" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="264" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#8b96a6">~/.claude/rules/</tspan><tspan fill="#edf3f6">style.md</tspan><tspan fill="#b8c0cb">                                                       </tspan><tspan fill="#8b96a6">     user</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="283" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#edf3f6">CLAUDE.md</tspan><tspan fill="#b8c0cb">                                                                      </tspan><tspan fill="#8b96a6">  project</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="289" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="289" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="289" width="15.6" height="19" fill="#15181d"/>
+  <rect x="583.6" y="289" width="109.2" height="19" fill="#15181d"/>
+  <rect x="692.8" y="289" width="62.4" height="19" fill="#15181d"/>
+  <rect x="755.1999999999999" y="289" width="444.59999999999997" height="19" fill="#15181d"/>
+  <rect x="1199.8" y="289" width="70.2" height="19" fill="#15181d"/>
+  <rect x="1270" y="289" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="302" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#8b96a6">.claude/rules/</tspan><tspan fill="#edf3f6">style.md</tspan><tspan fill="#b8c0cb">                                                         </tspan><tspan fill="#8b96a6">  project</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="321" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#8b96a6">docs/</tspan><tspan fill="#edf3f6">conventions.md</tspan><tspan fill="#b8c0cb">                                                            </tspan><tspan fill="#8b96a6">  project</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="327" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="327" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="327" width="15.6" height="19" fill="#15181d"/>
+  <rect x="583.6" y="327" width="109.2" height="19" fill="#15181d"/>
+  <rect x="692.8" y="327" width="78" height="19" fill="#15181d"/>
+  <rect x="770.8" y="327" width="429" height="19" fill="#15181d"/>
+  <rect x="1199.8" y="327" width="70.2" height="19" fill="#15181d"/>
+  <rect x="1270" y="327" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="340" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#8b96a6">.claude/rules/</tspan><tspan fill="#edf3f6">testing.md</tspan><tspan fill="#b8c0cb">                                                       </tspan><tspan fill="#8b96a6">  project</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="359" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#8b96a6">.claude/rules/</tspan><tspan fill="#edf3f6">api.md</tspan><tspan fill="#b8c0cb">                                                           </tspan><tspan fill="#8b96a6">  project</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="365" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="365" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="365" width="15.6" height="19" fill="#15181d"/>
+  <rect x="583.6" y="365" width="39" height="19" fill="#15181d"/>
+  <rect x="622.6" y="365" width="70.2" height="19" fill="#15181d"/>
+  <rect x="692.8" y="365" width="507" height="19" fill="#15181d"/>
+  <rect x="1199.8" y="365" width="70.2" height="19" fill="#15181d"/>
+  <rect x="1270" y="365" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="378" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#8b96a6">docs/</tspan><tspan fill="#edf3f6">CLAUDE.md</tspan><tspan fill="#b8c0cb">                                                                 </tspan><tspan fill="#8b96a6">  project</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="397" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="416" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff" font-weight="bold">MEMORY</tspan><tspan fill="#8b96a6">  4 files</tspan><tspan fill="#b8c0cb">                                                   </tspan><tspan fill="#b8a8ff" font-weight="bold">         STATE</tspan><tspan fill="#b8a8ff" font-weight="bold">     AGENT</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="435" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="454" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b">▲ </tspan><tspan fill="#8b96a6">~/.claude/projects/-home-you-project/memory/</tspan><tspan fill="#edf3f6">config.md</tspan><tspan fill="#b8c0cb">           </tspan><tspan fill="#e5c07b">  may be stale</tspan><tspan fill="#8b96a6">          </tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="460" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="460" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="460" width="15.6" height="19" fill="#15181d"/>
+  <rect x="583.6" y="460" width="343.2" height="19" fill="#15181d"/>
+  <rect x="926.8" y="460" width="117" height="19" fill="#15181d"/>
+  <rect x="1043.8" y="460" width="39" height="19" fill="#15181d"/>
+  <rect x="1082.8" y="460" width="109.2" height="19" fill="#15181d"/>
+  <rect x="1192" y="460" width="78" height="19" fill="#15181d"/>
+  <rect x="1270" y="460" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="473" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#e5c07b">▲ </tspan><tspan fill="#8b96a6">~/.claude/projects/-home-you-project/memory/</tspan><tspan fill="#edf3f6">release-flow.md</tspan><tspan fill="#b8c0cb">     </tspan><tspan fill="#e5c07b">          gone</tspan><tspan fill="#8b96a6">          </tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="492" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">● </tspan><tspan fill="#8b96a6">~/.claude/projects/-home-you-project/memory/</tspan><tspan fill="#edf3f6">MEMORY.md</tspan><tspan fill="#b8c0cb">           </tspan><tspan fill="#8b96a6">              </tspan><tspan fill="#8b96a6">          </tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="498" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="498" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="498" width="15.6" height="19" fill="#15181d"/>
+  <rect x="583.6" y="498" width="234" height="19" fill="#15181d"/>
+  <rect x="817.6" y="498" width="70.2" height="19" fill="#15181d"/>
+  <rect x="887.8" y="498" width="195" height="19" fill="#15181d"/>
+  <rect x="1082.8" y="498" width="109.2" height="19" fill="#15181d"/>
+  <rect x="1192" y="498" width="78" height="19" fill="#15181d"/>
+  <rect x="1270" y="498" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="511" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff">● </tspan><tspan fill="#8b96a6">.claude/agent-memory/reviewer/</tspan><tspan fill="#edf3f6">MEMORY.md</tspan><tspan fill="#b8c0cb">                         </tspan><tspan fill="#8b96a6">              </tspan><tspan fill="#8b96a6">  reviewer</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="530" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="549" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff" font-weight="bold">HOOKS</tspan><tspan fill="#8b96a6">  3</tspan><tspan fill="#b8c0cb">                                                    </tspan><tspan fill="#b8a8ff" font-weight="bold">  TIMES</tspan><tspan fill="#b8a8ff" font-weight="bold">  CHARS</tspan><tspan fill="#b8a8ff" font-weight="bold">            FROM</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="568" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="587" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6">Stop</tspan><tspan fill="#b8c0cb">              </tspan><tspan fill="#8b96a6">~/.claude/hooks/notify.sh</tspan><tspan fill="#b8c0cb">                 </tspan><tspan fill="#8b96a6">       </tspan><tspan fill="#8b96a6">       </tspan><tspan fill="#8b96a6">            user</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="593" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="593" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="593" width="93.6" height="19" fill="#15181d"/>
+  <rect x="661.6" y="593" width="46.8" height="19" fill="#15181d"/>
+  <rect x="708.4" y="593" width="148.2" height="19" fill="#15181d"/>
+  <rect x="856.6" y="593" width="179.4" height="19" fill="#15181d"/>
+  <rect x="1036" y="593" width="54.6" height="19" fill="#15181d"/>
+  <rect x="1090.6" y="593" width="54.6" height="19" fill="#15181d"/>
+  <rect x="1145.2" y="593" width="124.8" height="19" fill="#15181d"/>
+  <rect x="1270" y="593" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="606" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6">SessionStart</tspan><tspan fill="#b8c0cb">      </tspan><tspan fill="#8b96a6">hooks/session-start</tspan><tspan fill="#b8c0cb">                       </tspan><tspan fill="#8b96a6">     ×1</tspan><tspan fill="#edf3f6">   3.0k</tspan><tspan fill="#8b96a6">  example-plugin</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="625" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6">UserPromptSubmit</tspan><tspan fill="#b8c0cb">                                            </tspan><tspan fill="#8b96a6">    ×12</tspan><tspan fill="#edf3f6">    624</tspan><tspan fill="#8b96a6">    unattributed</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="644" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="663" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8a8ff" font-weight="bold">SKILLS</tspan><tspan fill="#8b96a6">  2</tspan><tspan fill="#b8c0cb">                                                        </tspan><tspan fill="#b8a8ff" font-weight="bold">    STATE</tspan><tspan fill="#b8a8ff" font-weight="bold">            FROM</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="682" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="701" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6">house-style</tspan><tspan fill="#b8c0cb">                                                      </tspan><tspan fill="#3bff9e">         </tspan><tspan fill="#8b96a6">            user</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <rect x="544.6" y="707" width="7.8" height="19" fill="#15181d"/>
+  <rect x="552.4" y="707" width="15.6" height="19" fill="#15181d"/>
+  <rect x="568" y="707" width="218.4" height="19" fill="#15181d"/>
+  <rect x="786.4" y="707" width="288.59999999999997" height="19" fill="#15181d"/>
+  <rect x="1075" y="707" width="70.2" height="19" fill="#15181d"/>
+  <rect x="1145.2" y="707" width="124.8" height="19" fill="#15181d"/>
+  <rect x="1270" y="707" width="23.4" height="19" fill="#15181d"/>
+  <text x="529" y="720" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#edf3f6">example-plugin:brainstorming</tspan><tspan fill="#b8c0cb">                                     </tspan><tspan fill="#3bff9e">  invoked</tspan><tspan fill="#8b96a6">  example-plugin</tspan><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="529" y="739" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="758" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="777" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="796" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="815" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="834" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="853" xml:space="preserve"><tspan fill="#b8c0cb">  </tspan><tspan fill="#3bff9e">tab </tspan><tspan fill="#8b96a6">move</tspan><tspan fill="#b8c0cb">   </tspan><tspan fill="#3bff9e">enter </tspan><tspan fill="#8b96a6">open</tspan></text>
+  <line x1="517.3" y1="22" x2="517.3" y2="859" stroke="#3a4553" stroke-width="1"/>
+  <rect x="22" y="863" width="1287" height="38" rx="6" fill="none" stroke="#3a4553"/>
+  <text x="29.8" y="891" xml:space="preserve"><tspan fill="#8b96a6">&gt; </tspan></text>
+  <text x="29.8" y="929" xml:space="preserve"><tspan fill="#8b96a6">? for shortcuts</tspan></text>
 </svg>
