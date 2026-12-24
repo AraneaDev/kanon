@@ -18,18 +18,20 @@ The screenshots above are generated, not taken by hand:
 ```bash
 bash tools/screenshots/make.sh          # every shot
 bash tools/screenshots/make.sh report   # just one
-bash tools/screenshots/make.sh pane     # the two pane images
+bash tools/screenshots/make.sh pane     # the pane and start card images
 ```
 
 Each shot plants a repository and a session log, runs the real CLI against it, and paints whatever
-came back through a terminal emulator. Nothing is mocked up or retouched, so a change to what
+came back through a terminal emulator. The only edit is the folder the fixtures were planted in, shown as
+`/tmp/kanon-shots` on every machine. Nothing else is retouched, so a change to what
 `render.ts` prints changes the images or makes them wrong. No Claude Code session is started and no
 token is spent. Generating the shots makes no network request either, though the first run installs
 pyte and pillow from PyPI to get there.
 
 The pane images are SVG and take a different route, because the pane only runs inside Claude Code
-and no terminal emulator can capture it. The pane shot runs `kanon brief` and `kanon model --json` on
+and no terminal emulator can capture it. The pane shot claims a start, runs `kanon brief` and `kanon model --json` on
 the planted session, then `tools/screenshots/pane-svg.ts` lays that model out with the pane's own
 `layout()` and writes each row as SVG text. Every row in the pane is one `layout()` returned. The chat
-column in the hero image is the one scripted part: the first line is the real brief, and the exchange
-under it is written for the picture.
+column in the hero image has the one scripted part, the exchange under the start card. The card's words
+are the ones the brief left for it; its layout is repeated from `hooks/mod/start.tsx`, so change the two
+together.

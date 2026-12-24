@@ -72,6 +72,11 @@ function refreshSoon(io: Port): void {
   io.clock.after(0, () => void refresh(io).catch(() => undefined))
 }
 
+/** The start card's Open: it opens, and never closes a pane that is already there. */
+export async function openPane(io: Port): Promise<void> {
+  if (!(await isOpen(io))) await toggle(io)
+}
+
 /**
  * `/kanon` where a pane can draw: closes the pane when it is open, else opens
  * it, focused, and reads the model. The close is left to the `ui.close` hook

@@ -28,11 +28,14 @@ export type Port = {
     panes(): Promise<readonly { id: string }[]>
     invalidate(event: 'ui.render'): void
     log(text: string, options: { to: 'debug' }): void
+    toast(text: string): void
   }
   session: {
     id(): Promise<string>
     cwd(): Promise<string>
     surfaces(): Promise<readonly string[]>
+    /** Adds the start card's row, which Claude never reads. False when it was refused. */
+    appendStart(text: string, data: object): Promise<boolean>
   }
   process: { run(argv: string[], options: { timeoutMs: number }): Promise<RunResult> }
   command: { register(args: { name: string; description: string }): Promise<unknown> }

@@ -1,14 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1300" height="671" viewBox="0 0 1300 671" font-family="ui-monospace, SFMono-Regular, &#34;SF Mono&#34;, Menlo, Consolas, &#34;DejaVu Sans Mono&#34;, monospace" font-size="13">
   <rect width="1300" height="671" rx="8" fill="#10151d"/>
-  <text x="22" y="36" xml:space="preserve"><tspan fill="#63707f">⎿  </tspan><tspan fill="#63707f">SessionStart:startup says: KANON 5 instruction files and 3</tspan></text>
-  <text x="22" y="55" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#63707f">memories steer this session (observed) · full list: /kanon</tspan></text>
-  <text x="22" y="93" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan><tspan fill="#63707f">cut a release</tspan></text>
-  <text x="22" y="131" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Before I follow memory/release-flow.md: it names</tspan></text>
-  <text x="22" y="150" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">scripts/release.sh, which no longer exists. Does it still</tspan></text>
-  <text x="22" y="169" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">hold?</tspan></text>
-  <text x="22" y="207" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan><tspan fill="#63707f">no, we use release-please now</tspan></text>
-  <text x="22" y="245" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Then I'll update that memory to say releases go through</tspan></text>
-  <text x="22" y="264" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">release-please, and drop the script.</tspan></text>
+  <text x="22" y="55" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#ece5d5" font-weight="bold">KANON</tspan><tspan fill="#b8c0cb">                                </tspan><tspan fill="#d8a13f">1 item needs a look</tspan></text>
+  <text x="22" y="74" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="22" y="93" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#d8a13f">● gone      </tspan><tspan fill="#ece5d5">~/.claude/projects/-home-yo…/release-flow.md</tspan></text>
+  <text x="22" y="112" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">            </tspan><tspan fill="#63707f">names scripts/release.sh, which no longer</tspan></text>
+  <text x="22" y="131" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">            </tspan><tspan fill="#63707f">exists</tspan></text>
+  <text x="22" y="150" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan></text>
+  <text x="22" y="169" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#63707f">4 project   1 user</tspan><tspan fill="#b8c0cb">                              </tspan><tspan fill="#ece5d5">[ Open ]</tspan></text>
+  <text x="22" y="245" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan><tspan fill="#63707f">cut a release</tspan></text>
+  <text x="22" y="283" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Before I follow memory/release-flow.md: it names</tspan></text>
+  <text x="22" y="302" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">scripts/release.sh, which no longer exists. Does it still</tspan></text>
+  <text x="22" y="321" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">hold?</tspan></text>
+  <text x="22" y="359" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan><tspan fill="#63707f">no, we use release-please now</tspan></text>
+  <text x="22" y="397" xml:space="preserve"><tspan fill="#b8c0cb">⏺ </tspan><tspan fill="#b8c0cb">Then I'll update that memory to say releases go through</tspan></text>
+  <text x="22" y="416" xml:space="preserve"><tspan fill="#b8c0cb">   </tspan><tspan fill="#b8c0cb">release-please, and drop the script.</tspan></text>
   <text x="529" y="36" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
   <text x="529" y="55" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Instructions</tspan><tspan fill="#63707f"> · 8</tspan><tspan fill="#3a4553"> ───────────────────────────────────────────────────────────</tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#cf6a63">! </tspan><tspan fill="#ece5d5">1</tspan><tspan fill="#63707f"> foreign</tspan><tspan fill="#3a4553"> ──</tspan></text>
   <text x="529" y="74" xml:space="preserve"><tspan fill="#b8c0cb">                                                                                                </tspan></text>
@@ -16,7 +21,7 @@
   <text x="529" y="112" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">user     </tspan><tspan fill="#63707f">~/.claude/rules/</tspan><tspan fill="#b8c0cb">style.md</tspan><tspan fill="#b8c0cb">                                                        </tspan><tspan fill="#b8c0cb"> </tspan></text>
   <text x="529" y="131" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">project  </tspan><tspan fill="#b8c0cb">CLAUDE.md</tspan><tspan fill="#b8c0cb">                                                                       </tspan><tspan fill="#b8c0cb"> </tspan></text>
   <text x="529" y="150" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0" font-weight="bold"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">◦ </tspan><tspan fill="#63707f">project  </tspan><tspan fill="#63707f">.claude/rules/</tspan><tspan fill="#b8c0cb">style.md</tspan><tspan fill="#b8c0cb">                                                          </tspan><tspan fill="#b8c0cb"> </tspan></text>
-  <text x="529" y="169" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#63707f">   4 more ↓</tspan><tspan fill="#b8c0cb">                                                                                  </tspan><tspan fill="#b8c0cb"> </tspan></text>
+  <text x="529" y="169" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#b8c0cb">   </tspan><tspan fill="#63707f">4 more ↓</tspan><tspan fill="#b8c0cb">                                                                                  </tspan><tspan fill="#b8c0cb"> </tspan></text>
   <text x="529" y="188" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
   <text x="529" y="207" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Memory</tspan><tspan fill="#63707f"> · 4</tspan><tspan fill="#3a4553"> ────────────────────────────────────────────────────────</tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#d8a13f">▲ </tspan><tspan fill="#ece5d5">1</tspan><tspan fill="#63707f"> gone</tspan><tspan fill="#63707f"> · </tspan><tspan fill="#d8a13f">≈ </tspan><tspan fill="#ece5d5">1</tspan><tspan fill="#63707f"> stale</tspan><tspan fill="#3a4553"> ──</tspan></text>
   <text x="529" y="226" xml:space="preserve"><tspan fill="#b8c0cb">                                                                                                </tspan></text>
@@ -38,6 +43,7 @@
   <text x="529" y="530" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan></text>
   <text x="529" y="549" xml:space="preserve"><tspan fill="#3a4553">── </tspan><tspan fill="#d97757">◇ </tspan><tspan fill="#ece5d5" font-weight="bold">Compaction</tspan><tspan fill="#3a4553"> ───────────────────────────────────────────────────────────────────────────</tspan><tspan fill="#b8c0cb"> </tspan><tspan fill="#ece5d5">0</tspan><tspan fill="#3a4553"> ──</tspan></text>
   <text x="529" y="568" xml:space="preserve"><tspan fill="#b8c0cb"> </tspan><tspan fill="#9a8fd0">tab</tspan><tspan fill="#b8c0cb">: move</tspan><tspan fill="#b8c0cb">  </tspan><tspan fill="#9a8fd0">enter</tspan><tspan fill="#b8c0cb">: open</tspan><tspan fill="#b8c0cb">                                                                </tspan><tspan fill="#63707f">observed </tspan></text>
+  <rect x="25.9" y="31.5" width="475.8" height="152" rx="7" fill="none" stroke="#d8a13f"/>
   <line x1="517.3" y1="22" x2="517.3" y2="574" stroke="#3a4553" stroke-width="1"/>
   <rect x="22" y="578" width="1255.8" height="38" rx="6" fill="none" stroke="#3a4553"/>
   <text x="29.8" y="606" xml:space="preserve"><tspan fill="#63707f">&gt; </tspan></text>

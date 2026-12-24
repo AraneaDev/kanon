@@ -11,7 +11,8 @@ import type { Action } from './lib/types'
 import { reportText } from './mod/cli'
 import { drawRows } from './mod/draw'
 import type { Port } from './mod/port'
-import { act, adoptOpenPane, endTurn, scrollContent, startRegistration, textFor, toggle } from './mod/session'
+import { act, adoptOpenPane, endTurn, openPane, scrollContent, startRegistration, textFor, toggle } from './mod/session'
+import { asCard, claimStart, drawStart, showStart } from './mod/start'
 import { mod, PANE, paneClosed } from './mod/state'
 
 /** The pane's height when the surface names none. */
@@ -31,8 +32,18 @@ function portOf($: EngineInterface): Port {
       panes: () => $.ui.panes(),
       invalidate: event => $.ui.invalidate(event),
       log: (text, options) => $.ui.log(text, options),
+      toast: text => void $.ui.toast(text),
     },
-    session: { id: () => $.session.id(), cwd: () => $.session.cwd(), surfaces: () => $.session.surfaces() },
+    session: {
+      id: () => $.session.id(),
+      cwd: () => $.session.cwd(),
+      surfaces: () => $.session.surfaces(),
+      appendStart: async (text, data) => {
+        // The name is a literal for the validator, and `data` is what the CLI printed as JSON.
+        const answer = await $.session.append({ message: { type: 'system', name: 'kanon.start', content: [{ type: 'text', text }], data: data as never } })
+        return !('deny' in answer)
+      },
+    },
     process: { run: (argv, options) => $.process.run(argv, options) },
     command: { register: args => $.command.register(args) },
     env: { home: () => $.env.get('HOME') },
@@ -49,6 +60,21 @@ export const register: Register = on => {
     await adoptOpenPane(io).catch(() => undefined)
     return next(e)
   })
+
+  // A subagent's own start is not the user's: the brief stays silent to them there, and so does this.
+  on('classic.SessionStart', async ($, e, next) => {
+    const io = portOf($)
+    const claimed = e.agent_id === undefined && (await claimStart(io, e.session_id))
+    const result = await next(e)
+    if (claimed) await showStart(io, e.session_id).catch(() => undefined)
+    return result
+  })
+
+  on('ui.render', { plugin: 'kanon', component: 'start' }, ($, e, next) => {
+    const card = asCard(e.props.data)
+    if (card === null || e.surface !== 'terminal') return next(e)
+    return drawStart($.ui.resolve(e), card, e.viewport?.columns ?? 80, () => void openPane(portOf($)).catch(() => undefined))
+  }).catch(($, e, next) => next(e))
 
   // Where the session draws nowhere (`claude -p`, the SDK) there is no pane to toggle: the report is the answer.
   on('command.run', { command: 'kanon' }, async $ => {
