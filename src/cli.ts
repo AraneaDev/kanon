@@ -21,6 +21,7 @@ import { render } from './render'
 import { renderAudit, type AuditEntry } from './audit'
 import { matches, renderWhose } from './whose'
 import { buildReport, driftable } from './report'
+import { startModel, startText } from './start'
 import { readAcks, readSnapshot, readSteering, readWarned, readWatermark, writeAcks, writeSnapshot, writeSteering, writeWarned, writeWatermark } from './state'
 import { acknowledge, namedDigests, steer, type Steered } from './steering'
 import { EMPTY_FACTS, injectionTexts, reachesBefore, readTranscript, type TranscriptFacts } from './transcript'
@@ -533,17 +534,19 @@ function briefInput(session: string | undefined, cwd: string, predict = false): 
  * particular, Kanon adds context to a Read and never allows, asks or denies.
  *
  * Both are emitted rather than one: the user keeps the visible line in the
- * transcript, and Claude gets the text that was written for it. The two carry
- * the same string on purpose -- a brief that said different things to the two
- * readers would be the one bug this tool exists to catch. Built here only, so
- * a hook that starts speaking later cannot get the envelope half right.
+ * transcript, and Claude gets the text that was written for it. At a session
+ * start the words differ and the findings do not: both texts take them from
+ * `attention()`, because telling the two readers of different findings would
+ * be the one bug this tool exists to catch. Elsewhere both get one string.
+ * `user` is null where only Claude is addressed. Built here only, so a hook
+ * that starts speaking later cannot get the envelope half right.
  *
  * No colour on either. This text is quoted verbatim into a JSON payload and
  * read by a model; see src/colour.ts for why that rules escape codes out.
  */
-function hookPayload(event: 'SessionStart' | 'UserPromptSubmit' | 'PreToolUse', text: string, toUser = true): string {
+function hookPayload(event: 'SessionStart' | 'UserPromptSubmit' | 'PreToolUse', text: string, user: string | null = text): string {
   return JSON.stringify({
-    ...(toUser ? { systemMessage: text } : {}),
+    ...(user === null ? {} : { systemMessage: user }),
     hookSpecificOutput: { hookEventName: event, additionalContext: text },
   })
 }
@@ -762,8 +765,10 @@ function runBrief(session: string | undefined, cwd: string): void {
   // session, which is no evidence about the subagent, so the brief predicts.
   // It goes to Claude alone: the user was told at the session's own start.
   const agent = flag('agent')
-  const text = brief(briefInput(session, cwd, agent), firstDirective)
-  console.log(flag('hook') ? hookPayload('SessionStart', text, !agent) : text)
+  const input = briefInput(session, cwd, agent)
+  const text = brief(input, firstDirective)
+  const user = agent ? null : startText(startModel(input, firstDirective))
+  console.log(flag('hook') ? hookPayload('SessionStart', text, user) : text)
 }
 
 function runAudit(cwd: string): void {

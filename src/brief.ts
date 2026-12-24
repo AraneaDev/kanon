@@ -99,6 +99,25 @@ export function wrap(text: string, width = WRAP_WIDTH): string[] {
 }
 
 /**
+ * What a session start raises. The brief and the user's start message both
+ * take their findings from here, so the two readers can never be told of
+ * different ones.
+ */
+export function attention(input: BriefInput): { foreign: Classified[]; gone: Steered[]; missing: Candidate[] } {
+  return {
+    foreign: input.files.filter((f) => f.origin === 'foreign'),
+    // `may-be-stale` never reaches a session start: it is a hint for the
+    // report and the Read note, not something to interrupt with. An
+    // acknowledged item stays quiet until it or a file it names changes.
+    gone: input.steered.filter((s) => s.verdict?.level === 'gone' && !s.acknowledged),
+    // Prediction cannot observe an absence. SessionStart fires before any
+    // instruction file loads, so every launch candidate would look missing
+    // there simply because nothing has loaded yet.
+    missing: input.basis === 'observed' ? input.missing : [],
+  }
+}
+
+/**
  * The brief Claude reads at the start of a session.
  *
  * Two jobs, in the order they matter. First, trust calibration: Claude holds
@@ -116,20 +135,11 @@ export function wrap(text: string, width = WRAP_WIDTH): string[] {
  */
 export function brief(input: BriefInput, excerpt: Excerpt = () => null): string {
   const { root, basis, files, steered } = input
-  // Prediction cannot observe an absence. SessionStart fires before any
-  // instruction file loads, so every launch candidate would look missing
-  // there simply because nothing has loaded yet.
-  const missing = basis === 'observed' ? input.missing : []
+  const { foreign, gone, missing } = attention(input)
 
   if (files.length === 0 && steered.length === 0) {
     return `KANON  no instruction files ${basis === 'observed' ? 'were recorded for' : 'are predicted for'} this session (${basis}).`
   }
-
-  const foreign = files.filter((f) => f.origin === 'foreign')
-  // `may-be-stale` never reaches the brief: it is a hint for the report and
-  // the Read note, not something to interrupt a session start with. An
-  // acknowledged item stays quiet until it or a file it names changes.
-  const gone = steered.filter((s) => s.verdict?.level === 'gone' && !s.acknowledged)
 
   const { text: count, total } = counts(steered)
   const lead = `KANON  ${count} ${total === 1 ? 'steers' : 'steer'} this session (${basis}) · `
