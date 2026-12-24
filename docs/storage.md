@@ -21,7 +21,8 @@ turns it has not. And it never blocks: it returns context, or nothing. `UserProm
 reject a prompt, and Kanon declines to, the same way it declines to block a `ConfigChange`.
 
 The `Read` hook runs before every file Claude reads, so it bails in `sh` first: unless the path sits
-in a memory directory and a steering cache exists, it never starts Bun. When it does, Bun only reads
+in a folder named `memory` and a steering cache exists, it never starts Bun. (A custom
+`autoMemoryDirectory` with another name is judged and reported, but its reads bring no warning.) When it does, Bun only reads
 that cache. A memory that names something gone gets a warning asking Claude to check with you
 before relying on it; one that may be stale gets a one-line note. Like the others, it adds context
 and never allows, asks or denies.

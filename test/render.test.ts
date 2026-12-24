@@ -16,7 +16,7 @@ function base(): Report {
     quiet: [],
     config: [],
     modelDisagrees: [],
-    originDisagrees: [], subagentLoads: [],
+    originDisagrees: [], subagentLoads: [], managedText: false,
     autoMemory: [],
     skipped: [],
     drift: null,
@@ -131,7 +131,7 @@ test('reproduces the worked example from the design doc column-for-column', () =
       { path: '/root/Knossos-MCP/CLAUDE.md', origin: 'project', reason: 'session_start', viaImport: null, gitIgnored: null, gitTracked: null },
       { path: '/root/Knossos-MCP/vendor/phpstan/phpstan/CLAUDE.md', origin: 'foreign', reason: 'nested_traversal', viaImport: null, gitIgnored: false, gitTracked: false },
     ],
-    originDisagrees: [], subagentLoads: [],
+    originDisagrees: [], subagentLoads: [], managedText: false,
     autoMemory: [],
     missing: [{ path: '/root/Knossos-MCP/.claude/rules/testing.md', label: 'launch', rule: 'rules-dir' }],
     quiet: [
@@ -538,4 +538,12 @@ test('files only a subagent loaded get their own section, and none means no head
   const after = render(r).split('SUBAGENTS ONLY')[1]
   expect(after).toContain('FOREIGN')
   expect(after).toContain('vendor/p/CLAUDE.md')
+})
+
+test('managed text without a file is listed as loaded, and only when there is some', () => {
+  const r = base()
+  expect(render(r)).not.toContain('managed text')
+  r.managedText = true
+  expect(render(r).split('\n')).toContain('  managed    managed text, set in managed settings (no file)')
+  expect(render(r)).not.toContain('nothing recorded')
 })

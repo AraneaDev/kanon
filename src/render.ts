@@ -220,7 +220,8 @@ export function render(report: Report, paint: Paint = PLAIN): string {
   out.push('')
 
   out.push(paint.heading('LOADED'))
-  if (report.loaded.length === 0) out.push(`  ${paint.note('nothing recorded')}`)
+  if (report.managedText) out.push(`  ${paint.origin(pad('managed', TAG_WIDTH), 'managed')}managed text, set in managed settings (no file)`)
+  if (report.loaded.length === 0 && !report.managedText) out.push(`  ${paint.note('nothing recorded')}`)
   for (const c of report.loaded) out.push(loadedLine(c, root, paint))
 
   if (report.subagentLoads.length > 0) {

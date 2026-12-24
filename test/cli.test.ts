@@ -1970,3 +1970,22 @@ test('a parent folder\'s CLAUDE.md that loaded is the project\'s, and nothing is
   expect(out).not.toContain('NOTE')
   expect(out).toContain('ruleset 2026-12')
 })
+
+/** Memories in a folder set by `autoMemoryDirectory`, outside both the repository and ~/.claude. */
+function customMemory() {
+  const { home, repo } = isolated('kanon-custom-memory-')
+  const config = join(home, 'claude')
+  const memory = join(home, 'elsewhere')
+  for (const d of [config, memory, join(home, 'sessions')]) mkdirSync(d, { recursive: true })
+  writeFileSync(join(config, 'settings.json'), JSON.stringify({ autoMemoryDirectory: memory }))
+  writeFileSync(join(memory, 'MEMORY.md'), '- [Note](note.md)\n')
+  writeFileSync(join(memory, 'note.md'), 'A note.\n')
+  writeFileSync(join(repo, 'CLAUDE.md'), 'Root.')
+  return { home, repo, env: { KANON_HOME: home, CLAUDE_CONFIG_DIR: config } }
+}
+
+test('memories in a custom folder are found', async () => {
+  const { home, repo, env } = customMemory()
+  const out = await run(['brief', '--cwd', repo, '--transcript', join(home, 'projects', 'p', 't.jsonl')], env)
+  expect(out).toContain('memor')
+})

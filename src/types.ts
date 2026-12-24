@@ -87,6 +87,8 @@ export interface Report {
    * session, so they are no part of `loaded`, the model check or the snapshot.
    */
   subagentLoads: Classified[]
+  /** The organisation's `claudeMd` text, which loads without a file. Filled in by cli.ts. */
+  managedText: boolean
   missing: Candidate[]
   quiet: Candidate[]
   config: ConfigEvent[]

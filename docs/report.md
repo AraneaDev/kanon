@@ -104,6 +104,10 @@ under the first reason seen.
 
 ## When Kanon doubts itself
 
+One case it cannot see coming: a folder you add with `--add-dir` while
+`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set. Its instruction files load, but the flag is
+not in the hook payloads I have seen, so those files show up as FOREIGN and unpredicted.
+
 Three sections report on Kanon rather than on your session, and they say different things. The
 `NOTE` says a file loaded that the reachability model never predicted, so the NOT LOADED section
 cannot be trusted for this session. `ORIGIN DISAGREEMENT` says Claude Code named a scope Kanon's
