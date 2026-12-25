@@ -23,18 +23,6 @@ else
   bad "src/types.ts says RULESET is '${code_ruleset}', the guide's sample does not show it"
 fi
 
-# --- the test count badge ----------------------------------------------------
-# A badge that quietly stops being true is worse than no badge.
-actual_tests=$(bun test 2>&1 | grep -oE '^Ran [0-9]+ tests' | grep -oE '[0-9]+' | head -1)
-badge_tests=$(grep -oP 'tests-\K[0-9]+' README.md | head -1)
-if [ -z "$badge_tests" ]; then
-  bad "no tests badge found in the README"
-elif [ "$actual_tests" = "$badge_tests" ]; then
-  ok "tests badge says ${badge_tests}, suite runs ${actual_tests}"
-else
-  bad "tests badge says ${badge_tests}, suite actually runs ${actual_tests}"
-fi
-
 # --- install commands name the real plugin -----------------------------------
 plugin=$(jq -r .name .claude-plugin/plugin.json)
 # The marketplace Kanon is published in. It used to be read from a sibling

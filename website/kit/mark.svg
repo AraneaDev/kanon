@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Kanon · 規</title>
+  <rect width="64" height="64" rx="8" fill="#08090b"/>
+  <path d="M6 16H26M4 30H27M16 5V29Q16 49 4 57M16 34L27 47M31 8H49V39H31ZM31 18H49M31 28H49M37 39Q36 54 24 59M45 39V54Q45 58 51 58H56L59 49" fill="none" stroke="#3bff9e" stroke-width="4" stroke-linejoin="miter"/>
+  <circle cx="56" cy="8" r="3" fill="#957aff"/>
+</svg>
