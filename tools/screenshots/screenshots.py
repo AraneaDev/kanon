@@ -1,4 +1,4 @@
-"""Regenerate the screenshots in assets/.
+"""Regenerate the screenshots in docs/media/.
 
 Every shot is a real run of the real CLI. Nothing here mocks up output or
 hand-draws a report: each shot plants a repository on disk, writes a session
@@ -27,6 +27,7 @@ Free: no Claude Code session is started and no token is spent. Generating the
 shots makes no network request either, though make.sh's first run installs
 pyte and pillow from PyPI to get here.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -37,7 +38,9 @@ import pyte
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "assets"
+MEDIA = ROOT / "docs" / "media"
+# The brief is drawn for the eye only: no page shows it.
+BRIEF = ROOT / "assets" / "brief.webp"
 CLI = ROOT / "src" / "cli.ts"
 # Where the fixtures are planted. The session root is printed in full at the
 # top of every report, so this path is visible in the shots; point
@@ -45,14 +48,23 @@ CLI = ROOT / "src" / "cli.ts"
 WORK = Path(os.environ.get("KANON_SHOTS_DIR", Path(os.environ.get("TMPDIR", "/tmp")) / "kanon-shots"))
 SHOWN_WORK = b"/tmp/kanon-shots"
 
-# GitHub's dark canvas, so the images sit naturally in a README.
+def kit_colours():
+    """The UI kit's dark colours, read from the copy the pane is drawn with."""
+    code = "import { TOKENS } from './hooks/kit/tokens'; console.log(JSON.stringify(TOKENS.colours.dark))"
+    return json.loads(subprocess.run(["bun", "-e", code], cwd=ROOT, check=True, capture_output=True).stdout)
+
+
+# What the terminal's own colours look like in the house style. Dim text is the
+# kit's quiet colour, which stays readable, and not a blend towards the ground.
+KIT = kit_colours()
 PALETTE = {
-    "default": "#c9d1d9", "black": "#484f58", "red": "#ff7b72",
-    "green": "#3fb950", "brown": "#d29922", "yellow": "#d29922",
-    "blue": "#58a6ff", "magenta": "#bc8cff", "cyan": "#39c5cf",
-    "white": "#b1bac4", "brightblack": "#6e7681",
+    "default": KIT["text"], "black": KIT["line"], "red": KIT["wrong"],
+    "green": KIT["good"], "brown": KIT["look"], "yellow": KIT["look"],
+    "blue": KIT["second"], "magenta": KIT["second"], "cyan": KIT["second"],
+    "white": KIT["text"], "brightblack": KIT["quiet"],
 }
-BG = "#0d1117"
+DIM = KIT["quiet"]
+BG = "#08090b"
 FONT_DIRS = [
     "/usr/share/fonts/truetype/dejavu",
     "/usr/local/share/fonts",
@@ -113,10 +125,6 @@ def to_rgb(spec):
     return tuple(int(spec[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def blend(fg, bg, amount):
-    return tuple(int(b + (f - b) * amount) for f, b in zip(fg, bg))
-
-
 def font_metrics(scale):
     font = ImageFont.truetype(find_font("DejaVuSansMono.ttf"), 15 * scale)
     boldf = ImageFont.truetype(find_font("DejaVuSansMono-Bold.ttf"), 15 * scale)
@@ -150,7 +158,7 @@ def render(raw, out, cols=COLS, rows=ROWS, scale=SCALE):
     top, bot = (used[0], used[-1]) if used else (0, 0)
 
     img = Image.new("RGB", (cols * cw + pad * 2, (bot - top + 1) * ch + pad * 2), to_rgb(BG))
-    d, bg = ImageDraw.Draw(img), to_rgb(BG)
+    d = ImageDraw.Draw(img)
     for y in range(top, bot + 1):
         for x in range(cols):
             c = screen.buffer[y][x]
@@ -158,7 +166,7 @@ def render(raw, out, cols=COLS, rows=ROWS, scale=SCALE):
                 continue
             fg = to_rgb(c.fg)
             if screen.dim.get((y, x)):
-                fg = blend(fg, bg, 0.45)
+                fg = to_rgb(DIM)
             d.text((pad + x * cw, pad + (y - top) * ch), c.data,
                    font=boldf if c.bold else font, fill=fg)
     save_image(img, out)
@@ -177,12 +185,10 @@ def wrap(cwd, path, reason, memory_type=None):
     }
     if memory_type:
         raw["memory_type"] = memory_type
-    import json
     return json.dumps({"t": "2026-08-27T09:14:02Z", "hook": "InstructionsLoaded", "raw": raw})
 
 
 def wrap_config(cwd, source, file_path):
-    import json
     raw = {"session_id": "demo", "hook_event_name": "ConfigChange", "cwd": cwd,
            "source": source, "file_path": file_path}
     return json.dumps({"t": "2026-08-27T09:58:40Z", "hook": "ConfigChange", "raw": raw})
@@ -200,7 +206,6 @@ def installed(claude, plugins, hooks=None):
     enabledPlugins sets it to true; the inventory reads both, so a planted
     plugin cache alone would list no plugin at all.
     """
-    import json
     write(claude / "plugins" / "installed_plugins.json", json.dumps({"version": 2, "plugins": {
         key: [{"scope": "user", "installPath": str(path)}] for key, path in plugins.items()}}))
     settings = {"enabledPlugins": {key: True for key in plugins}}
@@ -324,7 +329,7 @@ def shot_report():
     home, repo, claude = plant("report")
     drifted(home, repo, claude)
     render(run_cli(["report", "--session", "demo", "--cwd", str(repo)], home, claude, True),
-           ASSETS / "report.webp", rows=28)
+           MEDIA / "report.webp", rows=28)
 
 
 def start_card(home, repo, claude):
@@ -347,7 +352,7 @@ def shot_brief():
     home, repo, claude = plant("brief")
     drifted(home, repo, claude)
     render(run_cli(["brief", "--session", "demo", "--cwd", str(repo)], home, claude, False),
-           ASSETS / "brief.webp", rows=24)
+           BRIEF, rows=24)
 
 
 def shot_audit():
@@ -360,7 +365,7 @@ def shot_audit():
     """
     home, repo, claude = plant("audit")
     render(run_cli(["audit", "--cwd", str(repo)], home, claude, True),
-           ASSETS / "audit.webp", rows=20)
+           MEDIA / "audit.webp", rows=20)
 
 
 def shot_admits():
@@ -405,7 +410,7 @@ def shot_admits():
     # full sentences rather than columns, and at 82 columns a terminal breaks
     # them mid-word; this is the width at which the longest of them fits.
     render(run_cli(["report", "--session", "demo", "--cwd", str(repo)], home, claude, True),
-           ASSETS / "admits.webp", cols=136)
+           MEDIA / "admits.webp", cols=136)
 
 
 def steering(home, repo, claude):
@@ -427,7 +432,6 @@ def steering(home, repo, claude):
     first, because a run starts at its SessionStart and nothing before one
     belongs to it.
     """
-    import json
     project = claude / "projects" / "-home-you-project"
     transcript = project / "demo.jsonl"
     memory = project / "memory"
@@ -526,7 +530,6 @@ def pane_session(home, repo, claude):
     directory holds the gone memory, one that may be stale, and the index.
     Every value is invented; the record shapes follow test/fixtures/transcript/.
     """
-    import json
     project = claude / "projects" / "-home-you-project"
     transcript = project / "demo.jsonl"
     memory = project / "memory"
@@ -589,7 +592,6 @@ def shot_pane():
     the start card it leaves for the mod heads the chat column. The model's paths are already
     short (root-relative or `~/`), and its realpaths are never drawn.
     """
-    import json
     home, repo, claude = plant("pane")
     record(home, loaded_session(repo))
     pane_session(home, repo, claude)
@@ -599,13 +601,13 @@ def shot_pane():
     gone = next(i["real"] for i in json.loads(model.read_text())["memory"]
                 if (i["verdict"] or {}).get("level") == "gone")
     # As tall as a pane in a large window, where the layout has its room.
-    pane_svg(model, ASSETS / "pane.svg", "--columns", "100", "--rows", "44", "--chat", str(card))
-    pane_svg(model, ASSETS / "pane-light.svg", "--columns", "100", "--rows", "44", "--chat", str(card), "--theme", "light")
-    pane_svg(model, ASSETS / "start.svg", "--start", str(card))
+    pane_svg(model, MEDIA / "pane.svg", "--columns", "100", "--rows", "44", "--chat", str(card))
+    pane_svg(model, MEDIA / "pane-light.svg", "--columns", "100", "--rows", "44", "--chat", str(card), "--theme", "light")
+    pane_svg(model, MEDIA / "start.svg", "--start", str(card))
     # The detail shows the memory's text under its details, as the pane reads it: from `kanon show`.
     shown = home / "show.json"
     shown.write_bytes(run_cli(["show", "--cwd", str(repo), "--path", gone], home, claude, False))
-    pane_svg(model, ASSETS / "pane-detail.svg", "--columns", "96", "--rows", "32", "--detail", gone, "--content", str(shown))
+    pane_svg(model, MEDIA / "pane-detail.svg", "--columns", "96", "--rows", "32", "--detail", gone, "--content", str(shown))
 
 
 SHOTS = {"report": shot_report, "brief": shot_brief, "admits": shot_admits, "audit": shot_audit, "pane": shot_pane}

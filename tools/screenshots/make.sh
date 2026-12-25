@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the screenshots in assets/.
+# Regenerate the screenshots in docs/media/.
 #
 #   bash tools/screenshots/make.sh            every shot
 #   bash tools/screenshots/make.sh report     just the report shot

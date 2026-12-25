@@ -202,14 +202,16 @@ test('a skipped missing import target names the importer when one is known', () 
   expect(out).toContain('Imported by CLAUDE.md')
 })
 
-test('the missing-target tag never fuses into the path column', () => {
+test('the missing-target tag fits its column, so the path starts under the others', () => {
   const r = base()
-  r.skipped = [{ path: '/repo/docs/ghost.md', reason: 'missing-target' }]
-  const out = render(r)
-  // "missing target" is 14 characters against an 11-character TAG_WIDTH;
-  // pad() must still leave at least one space before the path.
-  expect(out).not.toContain('targetdocs/ghost.md')
-  expect(out).toContain('missing target docs/ghost.md')
+  r.skipped = [
+    { path: '/repo/docs/ghost.md', reason: 'missing-target' },
+    { path: '/repo/docs/huge.md', reason: 'too-large' },
+    { path: '/repo/docs/locked.md', reason: 'unreadable' },
+  ]
+  const rows = render(r).split('\n').filter((l) => /docs\/(ghost|huge|locked)\.md/.test(l))
+  // Two cells of indent and the 11-character TAG_WIDTH, whatever the tag says.
+  expect(rows.map((l) => l.indexOf('docs/'))).toEqual([13, 13, 13])
 })
 
 test('renders the SESSION line with root and ruleset separated by a gap', () => {
@@ -233,7 +235,9 @@ test('names an origin disagreement and what each side said', () => {
 
   expect(out).toContain('ORIGIN DISAGREEMENT')
   expect(out).toContain('CLAUDE.md')
-  expect(out).toContain('Claude Code says User, Kanon inferred project')
+  // It has no tag, but its second column starts where that of LOADED does.
+  const row = out.split('\n').find((l) => l.includes('Claude Code says User, Kanon inferred project'))!
+  expect(row.indexOf('Claude Code says')).toBe(50)
 })
 
 test('says nothing about origin disagreements when there are none', () => {

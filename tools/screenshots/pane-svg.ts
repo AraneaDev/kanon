@@ -17,7 +17,9 @@
  * The colours are the UI kit's (hooks/kit), the ones the pane has in Claude
  * Code's dark theme, or its light one with `--theme light`: an SVG cannot
  * follow a terminal's theme, so each has its own image.
- * One `<text>` per line, its runs as `<tspan>`s, so the columns stay true.
+ * One `<text>` per line, its runs as `<tspan>`s, and every character placed on
+ * its own cell: a sign from a fallback font has another width than the rest,
+ * and would push what follows it out of its column.
  *
  * With `--detail`, one item is opened in place, as a press on its name opens
  * it; `--content` is what a real `kanon show` printed for it, the text the
@@ -35,8 +37,8 @@ import type { PaneModel } from '../../src/model'
 
 const THEME = process.argv[process.argv.indexOf('--theme') + 1] === 'light' ? 'light' : 'dark'
 const { ground: GROUND, body: BODY, frame: FRAME } = {
-  dark: { ground: '#10151d', body: '#b8c0cb', frame: '#3a4553' },
-  light: { ground: '#ffffff', body: '#3b4450', frame: '#c5ccd4' },
+  dark: { ground: '#08090b', body: '#b8c0cb', frame: '#3a4553' },
+  light: { ground: '#fbfcfd', body: '#3b4450', frame: '#c5ccd4' },
 }[THEME]
 /** The coloured edge of a block, a quarter of a cell wide: drawn as a rectangle, since fonts leave gaps between the rows. */
 const EDGE = '▎'
@@ -118,7 +120,7 @@ async function startCard(file: string, max: number): Promise<Line[]> {
 async function chatLines(): Promise<Line[]> {
   if (chatFile === undefined) return []
   const prompt = (text: string): Line[] => [...wrap(text, CHAT, { text: '> ', tone: 'quiet' }, { tone: 'quiet' }), { runs: [] }]
-  const reply = (text: string): Line[] => [...wrap(text, CHAT, { text: '⏺ ' }), { runs: [] }]
+  const reply = (text: string): Line[] => [...wrap(text, CHAT, { text: '● ' }), { runs: [] }]
   return [
     ...(await startCard(chatFile, CHAT)),
     { runs: [] },
@@ -157,7 +159,15 @@ const text = (line: Line, row: number, col: number) => {
     if (s.text === EDGE) drawn.push(`  <rect x="${x(at)}" y="${y(row) - LINE_HEIGHT + 6}" width="${CHAR_WIDTH / 4}" height="${LINE_HEIGHT}" fill="${painted(s, THEME).color ?? BODY}"/>`)
     at += w
   }
-  const spans = line.runs.filter((s) => s.text !== '').map((s) => `<tspan ${paint(s)}>${escapeXml(s.text === EDGE ? ' ' : s.text)}</tspan>`).join('')
+  at = col
+  const spans = line.runs.filter((s) => s.text !== '').map((s) => {
+    const places: string[] = []
+    for (const c of s.text) {
+      places.push(x(at).toFixed(1))
+      at += cells(c)
+    }
+    return `<tspan x="${places.join(' ')}" ${paint(s)}>${escapeXml(s.text === EDGE ? ' ' : s.text)}</tspan>`
+  }).join('')
   if (spans !== '') drawn.push(`  <text x="${x(col)}" y="${y(row)}" xml:space="preserve">${spans}</text>`)
 }
 
