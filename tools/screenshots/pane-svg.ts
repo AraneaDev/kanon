@@ -32,6 +32,7 @@
 import { layout, type Content, type Row, type Segment, type View } from '../../hooks/lib/layout'
 import { cells } from '../../hooks/lib/text'
 import { paint as painted } from '../../hooks/kit/paint'
+import { joined, placed, rectSvg, type Rect } from '../../hooks/kit/svg'
 import { asCard, startRows } from '../../hooks/lib/start'
 import type { PaneModel } from '../../src/model'
 
@@ -149,24 +150,24 @@ const y = (row: number): number => PAD + LINE_HEIGHT * (row + 1) - 5
 const x = (col: number): number => PAD + col * CHAR_WIDTH
 
 const drawn: string[] = []
+const grounds: Rect[] = []
+const edges: Rect[] = []
 const text = (line: Line, row: number, col: number) => {
   // A segment's background (the marked row's tint) is laid under exactly the cells it covers.
   let at = col
   for (const s of line.runs) {
     const w = cells(s.text)
     const fill = painted(s, THEME).backgroundColor
-    if (fill !== undefined) drawn.push(`  <rect x="${x(at)}" y="${y(row) - LINE_HEIGHT + 6}" width="${w * CHAR_WIDTH}" height="${LINE_HEIGHT}" fill="${fill}"/>`)
-    if (s.text === EDGE) drawn.push(`  <rect x="${x(at)}" y="${y(row) - LINE_HEIGHT + 6}" width="${CHAR_WIDTH / 4}" height="${LINE_HEIGHT}" fill="${painted(s, THEME).color ?? BODY}"/>`)
+    const ground = (width: number, colour: string): Rect => ({ x: x(at), y: y(row) - LINE_HEIGHT + 6, width: width * CHAR_WIDTH, height: LINE_HEIGHT, fill: colour })
+    if (fill !== undefined) grounds.push(ground(w, fill))
+    if (s.text === EDGE) edges.push(ground(1 / 4, painted(s, THEME).color ?? BODY))
     at += w
   }
   at = col
   const spans = line.runs.filter((s) => s.text !== '').map((s) => {
-    const places: string[] = []
-    for (const c of s.text) {
-      places.push(x(at).toFixed(1))
-      at += cells(c)
-    }
-    return `<tspan x="${places.join(' ')}" ${paint(s)}>${escapeXml(s.text === EDGE ? ' ' : s.text)}</tspan>`
+    const span = `<tspan x="${placed(s.text, x(at), CHAR_WIDTH)}" ${paint(s)}>${escapeXml(s.text === EDGE ? ' ' : s.text)}</tspan>`
+    at += cells(s.text)
+    return span
   }).join('')
   if (spans !== '') drawn.push(`  <text x="${x(col)}" y="${y(row)}" xml:space="preserve">${spans}</text>`)
 }
@@ -186,6 +187,7 @@ if (withChat) {
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}" font-size="${FONT_SIZE}">
   <rect width="${width}" height="${height}" rx="8" fill="${GROUND}"/>
+${[...joined(grounds), ...joined(edges)].map((r) => `  ${rectSvg(r)}`).join('\n')}
 ${drawn.join('\n')}
 </svg>
 `
