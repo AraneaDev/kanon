@@ -162,7 +162,7 @@ function quietReason(label: string): string {
   }
 }
 
-/** The short, scannable label for a skip, shown in the tag column. */
+/** The short, scannable label for a skip, shown in the tag column and shorter than it. */
 function skipTag(reason: Skipped['reason']): string {
   switch (reason) {
     case 'too-large':
@@ -170,7 +170,7 @@ function skipTag(reason: Skipped['reason']): string {
     case 'unreadable':
       return 'unreadable'
     default:
-      return 'missing target'
+      return 'not found'
   }
 }
 
@@ -284,7 +284,7 @@ export function render(report: Report, paint: Paint = PLAIN): string {
     // doubt on an origin column, not on the NOT LOADED section.
     out.push(paint.warning('ORIGIN DISAGREEMENT'))
     for (const d of report.originDisagrees) {
-      out.push(`  ${paint.path(pad(short(d.path, root), TAG_WIDTH + PATH_WIDTH - 2))}${paint.note(`Claude Code says ${d.claimed}, Kanon inferred ${d.inferred}`)}`)
+      out.push(`  ${paint.path(pad(short(d.path, root), TAG_WIDTH + PATH_WIDTH))}${paint.note(`Claude Code says ${d.claimed}, Kanon inferred ${d.inferred}`)}`)
     }
   }
 
