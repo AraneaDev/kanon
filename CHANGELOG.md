@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/AraneaDev/kanon/compare/v1.2.0...v1.2.1) (2026-12-25)
+
+
+### Fixes
+
+* keep the last two sections of the report in their columns ([#87](https://github.com/AraneaDev/kanon/issues/87)) ([81d6937](https://github.com/AraneaDev/kanon/commit/81d693768803498a15d1d3ba6c2efe3c6e3c0402))
+
 ## [1.2.0](https://github.com/AraneaDev/kanon/compare/v1.1.0...v1.2.0) (2026-12-24)
 
 
