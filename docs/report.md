@@ -126,7 +126,7 @@ Claude Code and is never in doubt.
 ## Colour
 
 The report is coloured only when it is printed straight to a terminal, and stays plain everywhere
-else. That is not a preference, it is what the other readers need:
+else, because the other readers need plain text:
 
 | Where it goes | Coloured |
 | --- | --- |
